@@ -70,6 +70,43 @@ loss — it is **every report, from every user, for 21 days.**
   accept. **The pattern is worth a line in the SSP: a control is only as good as the
   durability and reachability of what it writes.**
 
+## 4a. Confirmed by the backend, and the lesson is better than the fix
+
+**Root cause, from their code rather than from our inference.** The mailbox is mounted
+**before** `app.use(cors(corsOptions))` in `initializeApp()` — deliberately early, so CSP
+reports skip the global rate limiter and the audit trail, which is right — and the
+unintended consequence is that it skips `cors` too. They reproduced it offline by mounting
+in the real order and got **byte for byte what production returns**: `200`, `Allow: POST`,
+`X-Powered-By: Express`. With `cors` in front: `204` with `Access-Control-Allow-Origin`.
+
+**Their method is the part worth stealing.** We measured one endpoint with no CORS and
+concluded "no CORS here". They measured **two endpoints on the same server** — `/api/health`
+answers a complete preflight, `/api/csp-report` answers none, eight times each, deterministic
+— which excluded the proxy and the month-old deployment in a single step and pointed at
+mount order. Generalised, and it is cheaper than it looks: **when a route misbehaves, measure
+a route on the same server that should behave, before blaming anything in between.**
+
+**One fact of theirs changes our plan**: `POST /api/csp-report` **does reach their handler
+today**, answering 204 with `X-Powered-By: Express` — the header helmet strips, surviving
+because helmet has not run yet, which proves it is their route and not an interceptor. So
+**the `report-uri`-only change in 5.1 works against production as it stands**, without
+waiting for their deployment. It is not a stopgap of uncertain value; it is the only live
+path until their fix reaches the VM.
+
+### The lesson, in one sentence
+
+Both sides had a docstring. Ours said *"report-to for the rest, which then ignore
+report-uri"* — the mechanism. Theirs said *"the browser calls it on its own, with no session
+and no preflight"* — the consequence. **The two agreed with each other, and the channel was
+dead for 21 days anyway.** Nobody checked the consequence against a server instead of
+against the comment next to it.
+
+> **A comment that states an assumption inherits all of its credibility and none of its
+> verification.**
+
+That belongs in both packages, and it is the generalisable output of this investigation —
+more than the preflight, which is a one-line fix.
+
 ## 5. Two fixes. Do both; they are not alternatives.
 
 ### 5.1 Ours, and it ships today — stop advertising `report-to`
