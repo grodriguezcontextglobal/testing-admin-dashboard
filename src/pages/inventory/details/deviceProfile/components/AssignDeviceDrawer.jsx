@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { devitrakApi } from "../../../../../api/devitrakApi";
+import { readVerificationId } from "../../../../../utils/assignmentWrites";
 import BlueButtonComponent from "../../../../../components/UX/buttons/BlueButton";
 import GrayButtonComponent from "../../../../../components/UX/buttons/GrayButton";
 import Input from "../../../../../components/UX/inputs/Input";
@@ -209,7 +210,14 @@ const AssignDeviceDrawer = ({ open, onClose, item, onAssigned }) => {
           assigner_staff_member_id: user.sqlMemberInfo.staff_id,
         }
       );
-      const verificationId = verification?.data?.verificationInfo?._id;
+      // Was `verification?.data?.verificationInfo?._id`: a 2xx with no record
+      // became `undefined` and walked into the warehouse move below. The chain
+      // already stops on a 4xx, because the interceptor rejects and this await
+      // is inside the try — this covers the body that is 2xx and empty.
+      const verificationId = readVerificationId(
+        verification,
+        "Recording the signed document"
+      );
 
       await devitrakApi.post("/db_item/item-out-warehouse", {
         warehouse: 0,

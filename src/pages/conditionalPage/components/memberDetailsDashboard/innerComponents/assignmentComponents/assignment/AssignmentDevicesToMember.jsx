@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import {
   assertWriteSucceeded,
   strandedAfterRollback,
+  readVerificationId,
 } from "../../../../../../../utils/assignmentWrites";
 import { devitrakApi } from "../../../../../../../api/devitrakApi";
 import { useStatusNotification } from "../../../../../../../components/notification/alerts/useStatusNotification";
@@ -324,7 +325,12 @@ const AssignmentDevicesToMember = () => {
 
   const createNewLease = async ({ deviceInfo, address, expectedReturnDate }) => {
     const verification = await verificationContractMember();
-    const verificationId = verification.data.verificationInfo._id;
+    // Read by name: a 2xx with no record in it used to throw a TypeError that
+    // named nothing. See utils/assignmentWrites.js#readVerificationId.
+    const verificationId = readVerificationId(
+      verification,
+      "Recording the signed document"
+    );
     verificationInfo.current._id = verificationId;
 
     // parseDateInputValue, not new Date(): the field hands over "2026-08-20",
