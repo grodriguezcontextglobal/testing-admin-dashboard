@@ -57,12 +57,48 @@ accumulation, unnoticed — is still available.
 and are the proof of §2. They are reachable by Remote Desktop by one person. Evidence an
 assessor cannot be handed is not yet evidence.
 
+**3.4 — What the accounts without MFA are, and why that is not a mitigation.**
+
+> **Gustavo, 2026-11-30:** the accounts without MFA configured are **old accounts with no
+> activity, or test accounts**.
+
+That is consistent with the shape of the 11-09 finding — 15 of the 22 were test accounts —
+and it is worth having in the record. It does not reduce the risk, and the reason needs to
+be in the entry rather than discovered by an assessor:
+
+1. **A dormant account is the better one to compromise, not the safer one.** An account
+   nobody uses, still enabled, holding a bypass that reads and writes in every client
+   company, with no second factor, has **no baseline activity for anything to stand out
+   against**. Nobody notices a login that is the only login.
+2. **"No activity" is not "disabled".** AC-2(3) asks that inactive accounts be disabled, and
+   the control is about the account's state, not about how much it is used. Until the
+   account is disabled or removed, the permission is live.
+3. **It does not cover all 22.** The backend's own breakdown counted 15 test accounts and
+   **5 people outside the platform team**. Those five are not test accounts and were not
+   dormant by description. Either the two characterisations disagree or they are about
+   different subsets, and an assessor will read the breakdown rather than the summary.
+4. **It does not answer the question M1 asks**, which is about the **four accounts that hold
+   the flag today**, not about the 18 that no longer do.
+
+So this moves the finding from "unknown" to "known and still open", which is progress of the
+useful kind: the remaining work is now specific. See **M1** and **M7**.
+
 ## 4. Remediation
 
 ### M1 — State whether the four holders have MFA · owner backend → Gustavo · due 2026-12-07
 
 One query, one sentence in the package. If any does not, that is an immediate action rather
 than a milestone.
+
+**Partially answered 2026-11-30** (§3.4): the accounts without MFA are old or test accounts.
+Two things are still needed to close this, and both are one query:
+
+- **The four current holders, by name, with `mfaEnabled` next to each.** The answer above is
+  about the population; this milestone is about the four accounts that hold a platform-wide
+  bypass today. If any of those four is itself an old or test account, that is M7's problem
+  and a more serious one than the MFA state.
+- **Whether any of the 5 "people outside the platform team" from the 11-09 breakdown is
+  among the dormant-or-test population**, since by description they are neither.
 
 ### M2 — Make the monthly review check MFA, not only membership · owner backend · due 2026-12-14
 
@@ -92,6 +128,24 @@ on another domain cannot enter it.
 
 *Status: drafted — `SSP_admin_console_section_2026-11-30.md` §3.4.*
 
+### M7 — Disable the dormant accounts, and say when they stopped being used · owner backend → Gustavo · due 2026-12-14
+
+Added 2026-11-30, on the strength of §3.4. "Old with no activity" describes a population
+that AC-2(3) expects to be **disabled**, and the fix is cheaper than the explanation:
+
+1. A list of every `AdminUser` account with **last sign-in, `active`, `mfaEnabled` and type
+   (real / test)**. This is the artifact M2 and M4 both want anyway, so it is one query for
+   three milestones.
+2. **Disable** — not delete, so the audit trail keeps its actor — every account that is
+   dormant or test and still enabled.
+3. A rule that makes it stop recurring: an account with no sign-in for *N* days is disabled
+   automatically, with *N* chosen and written down. Manual review already failed once; this
+   is the control that does not depend on anyone remembering.
+
+Until step 2, the honest position in the package is that enabled accounts without a second
+factor exist, and the compensating argument is that nobody uses them — which is an
+explanation, not a control.
+
 ### M6 — Test accounts with production permissions · owner backend · no date yet
 
 Fifteen of the twenty-two were test accounts. Whether test accounts should exist in the
@@ -107,6 +161,9 @@ its own item once the backend has a view.
 4. The 11-09 → 11-16 remediation evidence is in the package rather than on the VM.
 5. The SSP describes `super_user`, its holders, its review and its relationship to the
    console gate.
+6. **No account that is dormant or a test account is still enabled**, and a stated rule
+   disables one that becomes dormant (M7). An account without MFA whose defence is that
+   nobody uses it does not satisfy this.
 
 ## 6. Why this entry is 21 days late, recorded deliberately
 
