@@ -86,6 +86,11 @@ one learned from 2026-11-23 rather than invented:
   rule as the predecessor — a single sample can be confidently wrong.
 - **Alarm the same way:** a red run plus an issue that outlives the run's retention, closing
   itself when the site answers again.
+- **It has to reach a person.** Added 2026-11-30, with the notification rule in
+  `INCIDENT_2026-11-23_both_origins_500.md` §7.1: the alarm is delivered to the point of
+  contact named there, by a route that does not require anyone to be looking at the Actions
+  tab. **A red run nobody is subscribed to is a log, not a notification** — which is the
+  mistake this whole family of items keeps making one layer further out.
 
 ### M2 — Prove this alarm fires · owner dashboard · due 2026-12-07
 
