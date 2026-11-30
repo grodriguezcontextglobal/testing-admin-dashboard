@@ -240,8 +240,22 @@ plainly: **`0 would be disabled`.**
 
 Nothing can be disabled before roughly **2027-02-07**, and until the real dates are seeded
 the counter measures the age of the measurement rather than the age of the account.
-`--backfill` exists for exactly this. **A control reported as enforcing that cannot fire is
-the same shape as the rest of this family**, and it is the third instance this week.
+
+**The floor is deliberate, and that matters to how this is written down.** The backend
+confirmed it from their own code: `scheduler/staffInactivity.js` sets
+`TRACKING_SINCE = '2026-11-09'`, with a comment stating that it is *a floor on the
+calculation* and that **no date is invented on any account**. Refusing to fabricate a
+sign-in date is the correct instinct for something that will be shown to an assessor — the
+cost is simply that, until the real history is loaded, the control cannot act.
+
+`node scripts/staff-inactivity.js --backfill [--dry-run]` fills `lastLoginAt` from the real
+login history rather than from a constant. **That is the step that turns this control from a
+posture into evidence**, and it writes to production, so it is Gustavo's call; the backend
+proposes it with `--dry-run` first.
+
+**Until then, "enforce" describes an intent rather than a fact** — the same shape as the
+rest of this family, and the third instance this week. The difference worth recording is
+that this one is a known price for a good decision, not an oversight.
 
 **(d) 20 of the 49 are plainly not production identities** — test domains, keyboard-mash
 local parts, numeric aliases — **and all 20 are `active: true`**, most created in 2024 and
