@@ -92,6 +92,34 @@ one learned from 2026-11-23 rather than invented:
   tab. **A red run nobody is subscribed to is a log, not a notification** — which is the
   mistake this whole family of items keeps making one layer further out.
 
+#### Build it, or extend the one that already exists? — decided when Gustavo says
+
+**Asked the backend on 2026-11-30, and the answer changes the cheapest path.** They run
+`cloudflare/status-worker`: a Cloudflare Worker on a **one-minute cron** that probes an
+origin, keeps history in **D1**, **posts state changes to a Teams webhook**, and serves a
+status page. It is unconditional — it fetches, it does not reason about deploy windows,
+which is precisely the property this milestone needs.
+
+Two facts about it, both from them:
+
+- **It watches one origin**, `https://db.devitrak.net`, through a single `TARGET_ORIGIN`
+  variable. Covering `admin.devitrak.net` and `ops.devitrak.net` means a second deployment
+  or turning that variable into a list.
+- **It would not have caught our 2026-11-23.** It never looks at our origins. Their
+  monitoring was blind to our outage exactly as ours was — the conclusion holds in both
+  directions, and it belongs in this item rather than in a conversation.
+
+**Recommendation, for Gustavo to accept or refuse:** extend their worker rather than build a
+second mechanism in GitHub Actions. It already has a one-minute cadence we would not match,
+history, a status page, and — the part this item keeps rediscovering — **a delivery channel
+that reaches a person.** A check of ours in Actions would need all four built, and the
+fourth is the one that failed on 11-23.
+
+The argument against, stated fairly: it puts the dashboard's availability monitoring in a
+repository the dashboard does not own, and a Worker watching three origins is a single point
+whose own failure is silent. If that decides it, we build ours and the requirement above
+stands unchanged.
+
 ### M2 — Prove this alarm fires · owner dashboard · due 2026-12-07
 
 A drill input on the same pattern: assert against a condition that cannot hold, so the
