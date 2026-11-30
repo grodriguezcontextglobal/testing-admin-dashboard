@@ -41,7 +41,7 @@ it is the part of this incident worth more than the bug.
 | Time from diagnosis to fix merged | 16 minutes |
 | Customer data exposed | None. The failure refuses requests; it does not serve them differently |
 | Data lost | None. No write path runs in the browser without the API, which was up |
-| External notification | **None made.** Whether one was owed is not recorded anywhere — corrective action **A4** |
+| Notification | **None made at the time**, and nothing existed to make one. The rule was decided on 2026-11-30 and is in §7.1: **internal, to the point of contact named above; no customer notification.** This incident would meet its threshold |
 
 ---
 
@@ -168,13 +168,32 @@ still be built, but it can no longer be installed in front of users.
 | A1 | **An availability check distinct from the version check** — one request for a resource that cannot be served from a service-worker precache, from outside both machines, against both origins, with a threshold that does not pause for a deploy window | Dashboard | **Open — tracked as POA&M `DVK-ADMIN-2026-002`** |
 | A2 | Correct the drill claim in the 11-25 and 11-26 status notes, and obtain real end-to-end evidence that the alarm path fires | Dashboard | **Done 2026-11-30** — drill re-run against a healthy production; evidence in `DVK-ADMIN-2026-001` §7 |
 | A3 | Record in D3 step 6 that a `web.config` change requires an application-pool recycle to take effect | Dashboard | Open |
-| A4 | Decide and record who, if anyone, is notified externally for an availability incident of this size, and above what threshold | **Gustavo** | Open |
+| A4 | Decide and record who, if anyone, is notified for an availability incident of this size, and above what threshold | **Gustavo** | **Decided 2026-11-30 — §7.1.** The channel that delivers it is `DVK-ADMIN-2026-002` M1 |
 | A5 | Guard test forbidding `--` in comments | Dashboard | **Done** — #135 |
 | A6 | Package validation before deployment | Dashboard | **Done** — #136 |
 
 A1 is the material one. A4 is cheap and an assessor will ask for it: IR-6 is about
 reporting, and a record that does not say who was told — or that nobody was, and why — does
 not evidence the control.
+
+### 7.1 The notification rule (IR-6), decided 2026-11-30
+
+| | |
+|---|---|
+| **Who is notified** | The **point of contact named at the head of this record**. The address is held outside this repository, which is public |
+| **For what** | Any loss of availability of either production origin, and any security-relevant incident. **This incident meets the threshold** |
+| **Customers** | **No customer notification.** No client holds a contractual notification threshold for the dashboard today. This is a decision, recorded as one, and it is revisited when the first agreement that sets a threshold is signed |
+| **Regulators / authorities** | None applicable at this stage. Re-examined when the GovRAMP authorisation is live, since an authorised service reports under its own rules |
+| **Decided by** | Gustavo Rodriguez, 2026-11-30 |
+
+**The decision is the easy half. The channel is the open half**, and it is the same gap as
+the incident itself: on 2026-11-23 there was nobody to notify *from*, because nothing knew.
+A rule that names a recipient and has no sender is a rule that produces the same silence.
+
+So this rule is only in force once `DVK-ADMIN-2026-002` M1 lands, and that milestone now
+carries a requirement it did not have: **the alarm has to reach the point of contact, not
+only the Actions tab.** A red workflow run that nobody is subscribed to is a log, not a
+notification — the same mistake, one layer out, for the third time in this item's family.
 
 ---
 

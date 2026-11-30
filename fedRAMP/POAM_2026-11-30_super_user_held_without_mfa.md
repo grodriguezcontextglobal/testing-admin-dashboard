@@ -83,6 +83,53 @@ be in the entry rather than discovered by an assessor:
 So this moves the finding from "unknown" to "known and still open", which is progress of the
 useful kind: the remaining work is now specific. See **M1** and **M7**.
 
+**3.5 — Mandatory enrolment, and the three accounts it cannot reach.**
+
+> **Gustavo, 2026-11-30:** if any of them does not have it, they will have it when they try
+> to sign in, because it is mandatory.
+
+**True for the dashboard, and the mechanism is real**: an account without MFA cannot obtain
+a dashboard session. It is checked in code rather than taken on trust
+(`needsMfaEnrollment`, `MfaEnrollmentModal`, `src/pages/authentication/Login.jsx:396`).
+
+**Where it stops, read out of that same code.** The comment above the check states the shape
+of it plainly:
+
+> *"The server only challenges for a code when the account already has `mfaEnabled` … An
+> account that never enrolled therefore logs straight in and the server says nothing about
+> it — which is why making MFA mandatory cannot be done by reading the answer's status code.
+> The client has to look at the account it just authenticated and stop the session before it
+> goes anywhere."* — `src/pages/authentication/utils/mfaEnrollment.js`
+
+So **the enforcement is in the browser, after the API has already authenticated the password
+and issued a token** — the enrolment calls themselves use that token. Three consequences for
+an account that holds `super_user`, and only the first is comfortable:
+
+1. **In the dashboard, the rule holds.** No session, no screens, nothing stored, until MFA
+   is on. For a person signing in normally, Gustavo's answer is exactly right.
+2. **Nothing outside the browser meets the rule.** `super_user` is an **API-level** bypass:
+   it is read by the API's own authorization, not by the dashboard. A request made with
+   `curl`, a script, or any non-browser client never passes through the enrolment gate.
+   **For those accounts, the password alone is what stands between an attacker and read and
+   write access in every client company.** By contrast, the console's gate refuses without
+   `mfaEnabled` **on the server**, with a 403 — so the mechanism exists and is already built;
+   it is simply not applied to this flag.
+3. **The dormant accounts are precisely the ones it can never reach.** §3.4 says the accounts
+   without MFA are old and without activity. An account that never signs in never meets a
+   gate that fires at sign-in. The two answers together describe a population that keeps the
+   flag and never enrols — indefinitely, by construction.
+
+There is also a smaller point worth one line, because it is the kind that is obvious only
+afterwards: **enrolment-at-first-sign-in enrols whoever signs in.** If the person holding
+the password is not the owner, the flow binds *their* authenticator. It protects every
+later session; it does not verify who is standing at the first one.
+
+**What does hold today**, and it is not nothing: passwords are 12–128 characters verified
+server-side, sign-in lockout is server-side, and nothing in this paragraph is reachable
+without the password. The gap is specific — **an API session for a `super_user` account
+requires only a password** — and the fix is **M7** (disable them) plus **M8** (enforce it
+where the console already does).
+
 ## 4. Remediation
 
 ### M1 — State whether the four holders have MFA · owner backend → Gustavo · due 2026-12-07
@@ -90,7 +137,11 @@ useful kind: the remaining work is now specific. See **M1** and **M7**.
 One query, one sentence in the package. If any does not, that is an immediate action rather
 than a milestone.
 
-**Partially answered 2026-11-30** (§3.4): the accounts without MFA are old or test accounts.
+**Partially answered 2026-11-30**, twice: the accounts without MFA are old or test accounts
+(§3.4), and enrolment is mandatory at sign-in (§3.5). **Neither answer closes the milestone,
+and §3.5 explains why the two together are weaker than either alone** — the accounts that
+never sign in are the ones a sign-in gate cannot reach.
+
 Two things are still needed to close this, and both are one query:
 
 - **The four current holders, by name, with `mfaEnabled` next to each.** The answer above is
@@ -146,6 +197,22 @@ Until step 2, the honest position in the package is that enabled accounts withou
 factor exist, and the compensating argument is that nobody uses them — which is an
 explanation, not a control.
 
+### M8 — Enforce MFA on the server for this flag, where the console already does · owner backend · due 2026-12-14
+
+Added 2026-11-30, from §3.5. **This is not new work, it is the same check in a second
+place.** `evaluatePlatformAccess` already refuses a console request when `mfaEnabled` is not
+true, with a 403, server-side. The ask is the same rule for the account flag that is
+strictly more powerful than console access:
+
+- **A session for an account holding `super_user` requires `mfaEnabled`.** Refuse at the
+  login route rather than relying on the browser to stop afterwards.
+- Or, if refusing a login is too blunt: **`authorizeMongoPermission` honours the bypass only
+  when the account has MFA.** The flag then degrades to ordinary permissions instead of
+  opening everything.
+
+Either one makes the dashboard's client-side rule a defence in depth rather than the only
+thing enforcing it. State which was chosen, in the SSP (IA-2(1)).
+
 ### M6 — Test accounts with production permissions · owner backend · no date yet
 
 Fifteen of the twenty-two were test accounts. Whether test accounts should exist in the
@@ -164,6 +231,9 @@ its own item once the backend has a view.
 6. **No account that is dormant or a test account is still enabled**, and a stated rule
    disables one that becomes dormant (M7). An account without MFA whose defence is that
    nobody uses it does not satisfy this.
+7. **MFA for a `super_user` account is enforced by the API, not only by the browser** (M8).
+   Mandatory enrolment at sign-in is the right rule and stays; it cannot be the only one for
+   a flag that bypasses company scoping on every API route.
 
 ## 6. Why this entry is 21 days late, recorded deliberately
 
