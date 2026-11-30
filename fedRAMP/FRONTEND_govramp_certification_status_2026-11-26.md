@@ -77,7 +77,7 @@ Nothing else changed. CSP is byte-for-byte the policy served yesterday; the `pro
 
 | Control | Status | Implementation | Evidence |
 |---|---|---|---|
-| IA-2(1) Multi-factor | **Met** | Required, with forced enrolment; recovery codes shown once; sign-in accepts a recovery code | `MfaEnrollmentModal.test.jsx` |
+| IA-2(1) Multi-factor | ~~**Met**~~ → **Partial, corrected 2026-11-30** | Required, with forced enrolment; recovery codes shown once; sign-in accepts a recovery code. **Measured on 11-30: 11 of 49 active accounts have MFA (22%); 38 do not.** Enrolment is a browser gate at sign-in, so it guarantees "no dashboard session without MFA", not "no account without MFA" — and 38 accounts can still authenticate to the API with a password alone | `MfaEnrollmentModal.test.jsx`; `DVK-ADMIN-2026-004` §3.7 |
 | IA-2 Recovery codes exhausted | **Met** | Checked on every sign-in | `mfaRecovery.test.js` |
 | IA-5 Authenticator management | **Met** | 12–128 characters, verified only server-side; no secret in the bundle | Secret-in-bundle guard test |
 | IA-5(7) Embedded secrets | **Partial — Gustavo** | No secret in the bundle or the working tree. **A Twilio token from a 2024 `.env` remains in the git history and has not been rotated.** Open since 2026-11-04 — 22 days | Backend reply 2026-11-04 §3 |

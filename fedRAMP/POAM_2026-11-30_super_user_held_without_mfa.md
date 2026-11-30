@@ -147,6 +147,59 @@ implement it without Gustavo, because conditioning the bypass can lock out a liv
 account mid-session. That is the right call and it is recorded as a decision for him, not as
 a blocked milestone.
 
+**3.7 — Measured, 2026-11-30. The population is worse than the flag.**
+
+Gustavo ran `super-user-access.js --list` and `mfa-coverage.js` against production. **No
+address, name or client-company name is reproduced here: this repository is public.** The
+figures are what the package needs; the identifying output stays where it was produced.
+
+| Measured | Value |
+|---|---|
+| `super_user` holders | **4**, all `active: true` — the intended number since 11-16 |
+| Their email domains | **3 on the corporate domain, 1 on a personal webmail address** |
+| Their last sign-ins | 2026-11-25, 2026-11-17, 2026-10-25, **2026-09-28** — two of the four have not signed in for 36 and 63 days |
+| Active staff accounts | **49**, and **0 inactive** — nothing in this system has ever been disabled |
+| **Accounts with MFA** | **11 of 49 — 22%** |
+| **Accounts without MFA** | **38** |
+| Accounts with MFA but **no recovery codes** | 8 |
+
+**Three findings come out of that table, and only the first is the one we went looking for.**
+
+**(a) The two dormant holders are now named by date rather than by description.** Sign-ins 36
+and 63 days old, in accounts holding a read-and-write bypass across every client company. A
+sign-in gate has not reached them and will not until they sign in. This is §3.4 and §3.5
+measured instead of described.
+
+**(b) `super_user` is held by an account outside organizational control.** One of the four
+is a **personal webmail address**, not a company domain. That is an AC-2 finding independent
+of MFA: the organization cannot administer that mailbox, cannot disable it at offboarding,
+and does not control its password-reset path — and that mailbox is the recovery route for
+the broadest permission in the system. **New milestone M9.**
+
+It also sharpens something already in the console's SSP section: the console demands an
+address on a closed `@devitrak.com` allow-list, while the bypass that is strictly more
+powerful is held by three addresses on a *different* corporate domain and one on webmail.
+**The stricter gate guards the lesser power**, and now there is a measurement saying so.
+
+**(c) 78% of active accounts have no second factor, and that is an IA-2(1) status question
+rather than a detail.** Our own notes of 11-25 and 11-26 record IA-2(1) as **Met** on the
+strength of mandatory enrolment. Mandatory enrolment is real — but it is a **browser gate at
+sign-in**, so what it guarantees is *"no dashboard session without MFA"*, not *"no account
+without MFA"*. **38 active accounts can still authenticate to the API with a password
+alone.** For the ordinary staff account the blast radius is that account's own company; for
+the `super_user` holders it is every company.
+
+**IA-2(1) should read Partial until the number moves**, and the 11-26 review is annotated
+accordingly. Stating it before an assessor does is the entire purpose of this document set.
+
+**One field is still missing, and it is one column.** `super-user-access.js --list` prints
+`email`, `name`, `active` and `last_login` — **not `mfaEnabled`**. So the question M1 asks is
+still formally unanswered for the four. Asking the backend to add that column is cheaper
+than cross-referencing two scripts, and it makes the monthly review self-contained (M2).
+
+**And one command did not run:** `staff-inactivity.js` printed its usage line. It wants
+`--report`.
+
 ## 4. Remediation
 
 ### M1 — State whether the four holders have MFA · owner backend → Gustavo · due 2026-12-07
@@ -241,6 +294,39 @@ strictly more powerful than console access:
 Either one makes the dashboard's client-side rule a defence in depth rather than the only
 thing enforcing it. State which was chosen, in the SSP (IA-2(1)).
 
+### M9 — The bypass must not be held by an account the organization cannot administer · owner Gustavo · due 2026-12-07
+
+Added 2026-11-30 from §3.7(b). One of the four `super_user` holders uses a **personal
+webmail address**. Whatever that person's role, the organization cannot disable that
+mailbox, cannot control its reset path, and cannot reach it at offboarding — and it is the
+recovery route for read and write access to every client company.
+
+Either:
+
+1. **Move the person to a company-domain account** and revoke the flag from the webmail one;
+   or
+2. **Record it as an accepted risk with a compensating control** — enforced MFA on that
+   account (M8 covers it), the quarterly review naming it explicitly, and a stated
+   offboarding procedure that does not depend on mailbox control.
+
+Option 1 is a provisioning task. Option 2 is a paragraph plus M8. **What is not available is
+leaving it undescribed**, which is where it has been.
+
+### M10 — Move the MFA number, not only the `super_user` number · owner Gustavo → backend · due 2026-12-21
+
+From §3.7(c): **11 of 49 active accounts have MFA.** The four with the bypass matter most
+and are covered by M1, M7 and M8 — but an assessor reads the population figure, and 22% does
+not read as "multi-factor is required".
+
+The useful framing is that this is **not one problem**: an account that has never signed in
+has never met the gate, and an account that signs in regularly and still has no MFA would
+mean the gate is not doing what we say it does. **Those are different findings with
+different fixes, and today we cannot tell them apart.** `staff-inactivity.js --report`
+splits them, which is why that command matters more than it looked.
+
+Also surfaced by the same run and belonging to the recovery-code work rather than here:
+**8 accounts have MFA and no recovery codes**, which is a lockout waiting to happen.
+
 ### M6 — Test accounts with production permissions · owner backend · no date yet
 
 Fifteen of the twenty-two were test accounts. Whether test accounts should exist in the
@@ -262,6 +348,11 @@ its own item once the backend has a view.
 7. **MFA for a `super_user` account is enforced by the API, not only by the browser** (M8).
    Mandatory enrolment at sign-in is the right rule and stays; it cannot be the only one for
    a flag that bypasses company scoping on every API route.
+8. **No `super_user` holder uses an account the organization cannot administer** (M9), or the
+   exception is written down with its compensating control.
+9. **The population figure is explained**: every active account without MFA is either
+   disabled, or has never signed in, or is a finding (M10). "22% have MFA" with no breakdown
+   is not an answer an assessor accepts.
 
 ## 6. Why this entry is 21 days late, recorded deliberately
 
