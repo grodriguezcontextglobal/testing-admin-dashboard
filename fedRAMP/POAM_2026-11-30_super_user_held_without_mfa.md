@@ -197,8 +197,64 @@ accordingly. Stating it before an assessor does is the entire purpose of this do
 still formally unanswered for the four. Asking the backend to add that column is cheaper
 than cross-referencing two scripts, and it makes the monthly review self-contained (M2).
 
-**And one command did not run:** `staff-inactivity.js` printed its usage line. It wants
-`--report`.
+**3.8 — The inactivity report, and the number that puts §3.7(c) right**
+
+`staff-inactivity.js --report` ran. **Again: no address or name is reproduced here.** Four
+things came out of it, and the first one improves the package rather than damaging it.
+
+**(a) Mandatory enrolment is doing exactly what we claim — for every account that has met
+it.** Two independently produced numbers match exactly:
+
+| | |
+|---|---|
+| Accounts that have **never signed in at all** | **32** of 49 |
+| Accounts that have signed in at least once | 17 |
+| Of those, last sign-in **on or after 2026-09-21** — the day forced enrolment shipped (`11acbfa7`, *"la contraseña ya no alcanza para entrar"*) | **11** |
+| Accounts with MFA, from `mfa-coverage.js` | **11** |
+| Of the 17, last sign-in **before** 2026-09-21 | **6** |
+| Accounts that have signed in and have no MFA | **6** |
+
+**11 and 11. 6 and 6.** Every account that has passed through the gate since it shipped has
+MFA; every account without MFA either has never signed in, or last signed in before the gate
+existed. **Gustavo's answer of 2026-11-30 — *"no lo tienen configurado porque no han
+ingresado"* — is confirmed by measurement, and §3.5's concern narrows from 38 accounts to a
+mechanism rather than a population.**
+
+*This is an inference from two matching counts, not a per-account join.* The `mfaEnabled`
+column asked for above turns it into proof, and it is the last thing M1 needs.
+
+**(b) So the IA-2(1) correction stands, but for a better reason than the one written in
+§3.7(c).** "22% coverage" is a true number that describes the wrong thing. The accurate
+statement is:
+
+> Multi-factor is enforced at sign-in and has held for every sign-in since 2026-09-21. It is
+> **Partial** because enforcement lives in the browser, the API accepts a password alone, and
+> **38 accounts that never pass through the gate are never disabled either** — so the
+> population without a second factor cannot shrink by itself.
+
+**(c) The inactivity control is in `enforce` and cannot disable anything.** The report header
+reads `STAFF_INACTIVITY_MODE=enforce DAYS=90 SINCE=2026-11-09`, and **every one of the 49
+accounts shows `days_inactive: 21` or less** — including accounts created in 2024 that have
+never signed in — because usage has only been recorded since 2026-11-09. The footer says it
+plainly: **`0 would be disabled`.**
+
+Nothing can be disabled before roughly **2027-02-07**, and until the real dates are seeded
+the counter measures the age of the measurement rather than the age of the account.
+`--backfill` exists for exactly this. **A control reported as enforcing that cannot fire is
+the same shape as the rest of this family**, and it is the third instance this week.
+
+**(d) 20 of the 49 are plainly not production identities** — test domains, keyboard-mash
+local parts, numeric aliases — **and all 20 are `active: true`**, most created in 2024 and
+never used. That is M6 with a number.
+
+**One more thing the report shows that nobody is reading.** Several accounts carry a recent
+`last_failed` sign-in, **including two of the four `super_user` holders**, within the last
+two weeks. Failed attempts against the broadest permission in the system are an AU-6 review
+item, and today nothing reviews them.
+
+**And the holder on a personal webmail address is not a dormant account — it is the most
+active one**: 34 sign-ins since tracking began, more than any other account bar one. M9 is
+therefore not housekeeping.
 
 ## 4. Remediation
 
@@ -274,6 +330,16 @@ that AC-2(3) expects to be **disabled**, and the fix is cheaper than the explana
    automatically, with *N* chosen and written down. Manual review already failed once; this
    is the control that does not depend on anyone remembering.
 
+**Measured 2026-11-30: step 3 already exists and cannot act.** `STAFF_INACTIVITY_MODE` is
+`enforce` with `DAYS=90`, which is the rule this milestone asked for — but usage has only
+been recorded since **2026-11-09**, so every account reports at most 21 days of inactivity,
+an account created in 2024 that has never signed in included, and the report ends
+`0 would be disabled`. **The first disable it could ever perform is around 2027-02-07.**
+
+`--backfill` seeds the real sign-in dates. Until it runs, the control measures the age of
+the measurement rather than the age of the account, and steps 1 and 2 are the only things
+that will actually disable anything this quarter.
+
 Until step 2, the honest position in the package is that enabled accounts without a second
 factor exist, and the compensating argument is that nobody uses them — which is an
 explanation, not a control.
@@ -321,8 +387,15 @@ not read as "multi-factor is required".
 The useful framing is that this is **not one problem**: an account that has never signed in
 has never met the gate, and an account that signs in regularly and still has no MFA would
 mean the gate is not doing what we say it does. **Those are different findings with
-different fixes, and today we cannot tell them apart.** `staff-inactivity.js --report`
-splits them, which is why that command matters more than it looked.
+different fixes.**
+
+**Split, 2026-11-30, by `staff-inactivity.js --report` (§3.8).** 32 of the 38 have never
+signed in at all; the other 6 last signed in before the gate shipped. **Not one account has
+passed the gate and come out without MFA.** So this milestone is no longer about the gate —
+it is about the 38 accounts that never meet it and are never disabled, which is M7. What
+remains here is to **state the split in the SSP**, because "22% of accounts have MFA" and
+"every sign-in for the last ten weeks required MFA" are both true, and only the second
+describes the control.
 
 Also surfaced by the same run and belonging to the recovery-code work rather than here:
 **8 accounts have MFA and no recovery codes**, which is a lockout waiting to happen.
