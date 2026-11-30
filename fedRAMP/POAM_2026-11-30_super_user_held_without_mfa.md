@@ -130,6 +130,23 @@ without the password. The gap is specific — **an API session for a `super_user
 requires only a password** — and the fix is **M7** (disable them) plus **M8** (enforce it
 where the console already does).
 
+**3.6 — The backend confirmed the reading, line by line, 2026-11-30.** Asked rather than
+assumed, and the answer names the two lines:
+
+| | |
+|---|---|
+| `controller/admin.js:253` | The MFA challenge is built **only when `adminUser.mfaEnabled` is already true**. An account that never enrolled authenticates and the route says nothing about it |
+| `middlewares/authorizeMongoPermission.js:41` | `super_user` is a **total bypass, with no MFA condition anywhere in the path** |
+
+Their own summary, kept here because it is the finding in one sentence and it is theirs, not
+ours: *"a client that is not a browser, holding only the password of a `super_user` account
+that never enrolled, has read and write in every company with no second factor."*
+
+They also state that **M8 is one condition away** at that line, and that they will not
+implement it without Gustavo, because conditioning the bypass can lock out a live operator
+account mid-session. That is the right call and it is recorded as a decision for him, not as
+a blocked milestone.
+
 ## 4. Remediation
 
 ### M1 — State whether the four holders have MFA · owner backend → Gustavo · due 2026-12-07
@@ -150,6 +167,17 @@ Two things are still needed to close this, and both are one query:
   and a more serious one than the MFA state.
 - **Whether any of the 5 "people outside the platform team" from the 11-09 breakdown is
   among the dormant-or-test population**, since by description they are neither.
+
+**Blocked on an authorisation, not on work, as of 2026-11-30.** Both queries are read-only
+against production Mongo and **the scripts already exist**: `scripts/super-user-access.js
+--list` (the four holders), `scripts/mfa-coverage.js`, `scripts/staff-inactivity.js`. The
+backend will not run them against production without Gustavo, which is correct. **Gustavo
+runs them, or authorises the backend to.**
+
+On the five people: the backend declined to reconstruct the answer from the repository, and
+said so rather than guessing — the evidence is the 11-16 cleanup file on the VM,
+`logs\evidence\super-user-cleanup-*.txt`, one row per revocation. **Ask for that file.** It
+is also exactly the artifact M4 wants, so one request closes both.
 
 ### M2 — Make the monthly review check MFA, not only membership · owner backend · due 2026-12-14
 

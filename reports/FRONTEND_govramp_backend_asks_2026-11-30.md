@@ -23,19 +23,41 @@ check you already wrote, pointed at a more powerful flag.
 
 ---
 
-## 1. The CSP report summary (DS1) — 14 days late, and we think the blocker may have dissolved
+## 1. The CSP report summary (DS1) — **we were wrong about why it was stuck, and it corrects in our favour**
 
-**Where it stands.** Both origins still serve `Content-Security-Policy-Report-Only`, read
-today. The switch is `VITE_APP_CSP_ENFORCE=true`, one variable and a release, and we agreed
-to wait for your summary of the reports before throwing it.
+**Correction, same day, before you act on the first version of this section.** It said the
+deployed policy has no `report-uri` and that the Report-Only period therefore collected
+nothing. **That is false, and the mistake was ours.** Measured on both origins today:
 
-**The problem with waiting, which is ours as much as yours.** The deployed policy has **no
-`report-uri`**. The Report-Only week never produced a collected report — only console
-output in whatever browsers happened to be open. So the summary we are waiting for may not
-be producible from what exists, and if that is the case we should both stop treating it as
-a gate.
+```
+Content-Security-Policy-Report-Only: … report-uri https://db.devitrak.net/api/csp-report; report-to csp
+Reporting-Endpoints: csp="https://db.devitrak.net/api/csp-report"
+```
 
-**What we know about the actual blockers, all of them closed on our side:**
+It has been there since **2026-11-09 21:04 UTC** (our PR #78, `f89366f4`), four days after
+you shipped the mailbox — and our own status note of **11-10** says so in plain words. The
+claim that it was missing was true on 2026-11-02, and it survived in our working notes
+from that date into this report without once being re-measured. Checked while correcting
+it: **the published status notes never repeated it** — 11-10 records the endpoint going
+live, and the 11-17, 11-25 and 11-26 reviews say only that the summary is owed. The error
+was confined to this report, and it is corrected here.
+
+**So the position is the opposite of the one we sent you.** There is no missing endpoint and
+nothing to build. **Roughly three weeks of real reports should be sitting in `CspReport`**,
+and `node scripts/summarize-csp-reports.js --days 7` should return rows rather than the zero
+you reasonably predicted from what we told you. Please do not treat zero as the working
+assumption — if it *is* zero with the endpoint live for 21 days, that is a different and
+more interesting finding (reports not arriving at all), and we would want to know.
+
+**What we are asking for now is one command's output**, not a design decision: the summary,
+grouped as your reader groups it. The run is a query against production, so it is Gustavo's
+to authorise — we are asking him in the same breath as this.
+
+**What we do with it the moment it lands:** narrow `img-src` (today it is `https:`, which is
+the one genuinely loose directive), finish D2, set `VITE_APP_CSP_ENFORCE=true`, release.
+
+**The known blockers are closed on our side already**, so unless the summary shows something
+new, that path is short:
 
 | Known blocker | State |
 |---|---|
@@ -43,19 +65,10 @@ a gate.
 | S3 document iframes (`devitrak.documents.admin.dashboard`) | In `frame-src`, #44 |
 | Iconify fetching from `api.iconify.design` | Icons bundled into the app, #47 |
 
-**Two questions, either of which unblocks us:**
-
-1. **Can you produce the summary from anything you hold?** If yes, we take it, narrow
-   `img-src`, finish D2 and release.
-2. **If not — would you rather we add a `report-uri` endpoint first** (a route that accepts
-   CSP reports, which is a small thing on your side and gives the control real evidence), or
-   **switch to enforce now** and treat the three blockers above as the analysis? We have an
-   enforcing-CSP E2E that is a required check on `main`, so a regression fails the build
-   rather than production.
-
-Our preference, stated so you can disagree with it: **a `report-uri` first.** Report-Only
-with nowhere to report is the shape of control that looks fine in a document and produces
-nothing in an assessment.
+**One thing worth saying about the 14 days.** The summary was late, and we spent part of
+that time waiting on a blocker that did not exist and that our own notes had already
+refuted. The lesson belongs on our side of the table: a status note repeated for three
+weeks is not a measurement.
 
 ---
 
@@ -174,5 +187,49 @@ both sides, because our 11-23 would have been invisible to your monitoring too.
 
 **The package's blocking items are no longer documents.** They are: the CSP switch (§1), the
 cookie-session release (ours, one variable), a Twilio token rotation (Gustavo), and §2.
+
+---
+
+## 7. Answered the same day — what came back, and what it lands on
+
+Every ask above was answered by the backend on 2026-11-30, some hours after it was sent.
+Recorded here so this file is the whole exchange rather than half of it.
+
+| Ask | Answer | Where it now lives |
+|---|---|---|
+| §1 CSP | **The mailbox has existed since 11-04** (`POST /api/csp-report`, `routes/cspReport.js`, mounted before the global middleware, own 16 kb parser, no session, per-IP limit, always 204, rows in `CspReport` expiring at 30 days). The reader is `node scripts/summarize-csp-reports.js --days 7 [--json]`. **And our policy has been pointing at it since 11-09** — see the correction at the head of §1 | Nothing to build on either side. Gustavo authorises the run |
+| §2 `super_user` | **Our reading confirmed line by line** (`controller/admin.js:253`, `middlewares/authorizeMongoPermission.js:41`). M8 is one condition away; they will not implement it without Gustavo, because conditioning the bypass can lock out a live operator mid-session | `DVK-ADMIN-2026-004` §3.6 |
+| §2 M1 / M7 | Scripts exist: `scripts/super-user-access.js --list`, `scripts/mfa-coverage.js`, `scripts/staff-inactivity.js`. Read-only production queries — **Gustavo runs them or authorises it** | `DVK-ADMIN-2026-004` M1 |
+| §2, the five people | Not reconstructable from the repository, and they declined to guess. The evidence is `logs\evidence\super-user-cleanup-*.txt` on the VM, one row per revocation | **Ask for that file** — it is also M4's artifact |
+| §3 the 90-day clock | Their entry `APP-2026-015` dates detection **2026-11-18**, so **2027-02-15**, not our 2027-02-17. Theirs wins: two entries for one limitation must not differ silently | `DVK-ADMIN-2026-003` header and M2 |
+| §3 the test | `test/platformConsoleM1.test.js` line 602, assertion at 630; green run `46440666440`, `main` at `aeb2aac` | `DVK-ADMIN-2026-003` M4, **done** |
+| §3 retention | `PLATFORM_AUDIT_RETENTION_MODE`, default `warn`, in `warn` in production. They will tell us before it flips. New today: `Company.offboardedAt` (`4d5f6b2`) so the 120 days will count from a real offboarding date | `DVK-ADMIN-2026-003` M5 |
+| §4 availability | **They have one** — `cloudflare/status-worker`, one-minute cron, D1 history, Teams webhook, status page, unconditional. It watches **one** origin via `TARGET_ORIGIN` and **would not have caught our 11-23** | `DVK-ADMIN-2026-002` M1, with a recommendation to extend it rather than build a second one |
+
+**Corrections they made to our §5 list, which we take as given:**
+
+- **SI-11 is much smaller than we said.** Measured on their `main` today: **0**
+  `JSON.stringify(error)` and **14** raw `msg: error` across 13 files — of which ~6 are their
+  own `error.message`, 2 are axios `error.response.data` and 2 are comments. The shared
+  responder exists: `helpers/errorResponder.js`. **Caveat that matters to us: it is in
+  `main` and not deployed**, so production still answers the old way.
+- **Twilio code is gone** as of today (their PR #133 — controller, route and the four
+  `TWILIO_*` out of `.env.example`). **The rotation is still owed**: deleting the code does
+  not invalidate the key. Our IA-5(7) row does not move.
+- **`localhost` is still in the production CORS allow-list** — `:5522`, `:5523` and `:3791`,
+  with a test pinning the count at three, so the day it drops to zero it shows in a diff.
+
+### One finding of theirs that lands on our package
+
+Their `docs/SA9_external_services.md` §5, filled today: **of the nine external services, only
+one — Amazon S3, `us-east-2` — sits inside an authorization boundary that covers the
+offering we actually run.** MongoDB and Cloudflare are authorized only for their separate
+government products, and Microsoft 365 Commercial is on the GovRAMP list at status **Core,
+not Authorized**.
+
+That is an SA-9 question rather than a dashboard control, and it is bigger than anything in
+this file. It belongs in front of Gustavo before it belongs in D2, because the answer may be
+a procurement decision rather than an engineering one. Their `docs/POAM.md` carries 25 open
+findings today, and `docs/GOVRAMP_status_2026-11-30.md` is the counterpart to our own.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

@@ -9,7 +9,8 @@
 **Owner of the remediation:** Backend (`server-testing`). **Recorded here because the package needs it**, and because the console it protects is described in `SSP_admin_console_section_2026-11-30.md`
 **Point of contact:** Gustavo Rodriguez
 **Source of discovery:** The backend's answer to **DC2**, 2026-11-19, repeated in the status notes of 11-25 (§AU) and 11-26 (§3.5). Not a finding by an assessor — a limitation the engineer who built it reported before anyone asked
-**Target:** M1–M2 by **2026-12-07**. The engine decision by **2027-02-17** (90 days from the DC2 answer; **to be confirmed with the backend**, §4 M2)
+**Target:** M1 by **2026-12-07**. The engine decision by **2027-02-15** — the backend's own clock, confirmed 2026-11-30 (§4 M2)
+**Counterpart entry:** `APP-2026-015` in the backend's `docs/POAM.md`. **One date, not two**
 
 ---
 
@@ -73,12 +74,16 @@ the most assessor-visible kind of gap**, which is the whole reason this item exi
 *Status: drafted — `SSP_admin_console_section_2026-11-30.md` §7.2. Closes when the SSP
 section is accepted rather than merely written.*
 
-### M2 — Confirm the decision date · owner Gustavo → backend · due 2026-12-07
+### M2 — Confirm the decision date · **Done 2026-11-30**
 
-The backend recorded an open decision at **90 days**. The start date is not written down on
-our side; we have read it as 90 days from the DC2 answer of 2026-11-19, giving
-**2027-02-17**. One question, one answer, and then it is a date in the package rather than a
-number in a report.
+Asked and answered the same day. **The backend's entry is `APP-2026-015` and it records
+detection on 2026-11-18** — the day the retention migration was written, not the day the DC2
+answer went out. Ninety days from there is **2027-02-15**.
+
+We had read it as 90 days from the answer (2027-02-17). **Their clock wins**, for the reason
+they gave: two entries describing one limitation must not quietly differ by two days. The
+package carries **2027-02-15**, and this paragraph is why, so nobody re-derives the other
+date from our side later.
 
 ### M3 — Decide the engine question before that date · owner backend
 
@@ -92,18 +97,35 @@ Two outcomes, and both are acceptable to an assessor if they are written down:
 
 What is not acceptable is the date passing with neither.
 
-### M4 — Make the compensating control produce evidence · owner backend · due 2026-12-07
+### M4 — Make the compensating control produce evidence · **Done 2026-11-30**
 
-The source-walking test protects the control; an assessor asks to see it holding. Ask for
-the test's name and a CI run that shows it passing, so the package can cite an artifact
-rather than a sentence in a report. **It is the cheapest milestone here and the one that
-turns "they told us" into evidence.**
+Supplied by the backend the same day. **The package now cites an artifact rather than a
+sentence in a report:**
+
+| | |
+|---|---|
+| Test | `test/platformConsoleM1.test.js`, describe block *"platform_audit_log es de solo inserción (control compensatorio)"*, line 602 |
+| The assertion that matters | Line 630 — walks the source and fails on `UPDATE platform_audit_log` or `DELETE FROM platform_audit_log` outside the retention job |
+| Green run to cite | `grodriguezcontextglobal/server-testing` Actions run **46440666440**, `main` at `aeb2aac`, 2026-11-30 14:35 UTC, job `test` passed |
+
+Re-cite a more recent run at assessment time; the point of this row is that the control is
+named and observable, not that this particular run is the evidence forever.
 
 ### M5 — Before the retention job moves to `enforce` · owner backend, no date
 
 When the 120-day operator-anchored deletion stops running in `warn`, that is a change to
 how long privileged-access records are kept. It needs a line in the SSP (AU-11) and a note
 here, **before** it happens rather than after.
+
+**Confirmed 2026-11-30.** The switch is `PLATFORM_AUDIT_RETENTION_MODE`, default `warn`
+(`scheduler/platformAuditRetention.js:80`), and it is in `warn` in production today: it
+computes what it would delete and deletes nothing. The backend will tell us before it flips.
+
+**One improvement they shipped today that changes what the flip will mean.**
+`Company.offboardedAt` landed in their `main` (`4d5f6b2`, their `APP-2026-016`), so when the
+job does enforce, the 120 days count **from a real offboarding date** rather than from the
+day the job first noticed a company was gone. That removes the approximation recorded in
+§6 of the console's SSP section — update that paragraph when it deploys, not before.
 
 ## 5. Completion criteria
 
