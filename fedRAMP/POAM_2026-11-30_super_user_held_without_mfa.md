@@ -34,10 +34,36 @@ On **2026-11-16** the flag was reduced to the **intended four**: **20 revocation
 grants, one audit-trail row each**, evidence kept on the VM. The list is produced by
 `scripts/super-user-access.js --list` and reviewed monthly with the ConMon package.
 
-**This reads better than if the number had always been four.** A review found something, the
-correction is documented per account, and the audit-trail rows are the artifact. An
-assessor's objection is never "you found a problem"; it is "you found it and cannot show
-what you did about it".
+**This reads better than if the number had always been four** — *if the artifact exists.* A
+review found something and the correction is documented per account; an assessor's objection
+is never "you found a problem", it is "you found it and cannot show what you did about it".
+
+**And as of 2026-11-30 we cannot show it. The chain of custody, traced today:**
+
+| Link | State |
+|---|---|
+| This entry cited `logs\evidence\super-user-cleanup-*.txt` on the VM, one row per revocation | **The backend searched for it today** across six local checkouts, all of `logs/`, and the whole git history: **not there.** `logs/evidence/` holds other artifacts — an activity census and an MFA coverage dump, both 2026-11-27 — but not this one |
+| `scripts/super-user-access.js` | **Writes no file at all.** No `writeFile`, no `evidence`, no `.txt`. Whatever that path was, it was a hand-made redirection of terminal output |
+| Our source for the claim | `fedRAMP/FRONTEND_govramp_status_2026-11-17.md` §5a, which quotes `reports/BACKEND_pending_work_REPLY_2026-11-17.md` — **a file we do not hold either.** Our own `reports/` has no copy |
+
+**So the strongest part of this entry currently rests on a sentence in our own status note,
+quoting a report we did not keep, describing a file nobody can find.** That is not a
+suggestion that the remediation did not happen — the account list of today shows exactly the
+four intended holders, which is consistent with it — but an assessor is not asked to infer a
+remediation from a current state.
+
+**And this one cannot be re-measured, which is what makes it the worst of the week's four.**
+The other three — the silent log, the check that asked the wrong question, the report channel
+with no CORS — could all be measured again today. The twenty revocations already happened: a
+`--list` now shows the end state, not the twenty accounts that changed. **The evidence was
+only ever capturable at the time.**
+
+**The better artifact, if it exists:** the backend's hypothesis, offered as a hypothesis, is
+that a cleanup performed through an audited path would have written **the twenty revocations
+into the production audit trail** — who, what, when, and *not written by the same person who
+cites it*, which is strictly better than a terminal dump. Nobody has checked whether that
+script writes through a path that records. **Checking means reading production, so it is
+Gustavo's**, and it is the first thing to ask before anyone fabricates a replacement `.txt`.
 
 ## 3. What is still open, and why the item is not closed
 
@@ -316,10 +342,24 @@ of the five checks in `evaluatePlatformAccess`, and an account without it is ref
 than prompted. **The console's gate is stricter than the bypass it exists to avoid using**,
 which is the correct direction and is worth saying in the SSP.
 
-### M4 — File the remediation evidence in the package · owner Gustavo · due 2026-12-07
+### M4 — Establish whether the remediation evidence exists at all · owner Gustavo · due 2026-12-07
 
-The 20 revocations and 2 grants of 11-16, as an export rather than as rows on a machine:
-date, account, action, who did it. §2 is only as good as this file.
+**Rewritten 2026-11-30.** This milestone used to say "file the evidence in the package",
+which assumed there was a file to put there. §2 now records that there is not one we can
+find, so the milestone is a question before it is a task:
+
+1. **Does the production audit trail hold the twenty revocations and two grants of 11-16?**
+   That is a read against production and it is Gustavo's to authorise. If it does, export
+   those rows — who, what, when — and this milestone closes with a **better** artifact than
+   the one we thought we had.
+2. **If it does not**, say so in this entry, plainly. A remediation whose only record is a
+   current state that happens to be consistent with it is a weaker claim, and the honest
+   move is to carry it as such rather than to reconstruct a `.txt` after the fact. **A
+   document produced today describing what a terminal printed two weeks ago is not evidence,
+   and manufacturing one would be worse than admitting the gap.**
+3. Either way, **record where this kind of evidence will live from now on** — not in
+   `logs/`, which is ignored by design and correctly so, and not only in a terminal
+   scrollback.
 
 ### M5 — Record `super_user` in the SSP · owner dashboard · due 2026-12-07
 
@@ -426,7 +466,9 @@ its own item once the backend has a view.
 1. The MFA state of every current `super_user` holder is recorded, and is `true`.
 2. The monthly review reports MFA state alongside membership, and its output is an artifact.
 3. A grant without MFA is prevented or reported the same day.
-4. The 11-09 → 11-16 remediation evidence is in the package rather than on the VM.
+4. The 11-09 → 11-16 remediation evidence is **established one way or the other** (M4):
+   either exported from the production audit trail into the package, or recorded here as
+   unavailable. Not reconstructed.
 5. The SSP describes `super_user`, its holders, its review and its relationship to the
    console gate.
 6. **No account that is dormant or a test account is still enabled**, and a stated rule
