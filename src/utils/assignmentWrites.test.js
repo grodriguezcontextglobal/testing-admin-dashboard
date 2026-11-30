@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assertWriteSucceeded,
+  readVerificationId,
   readWriteFailure,
   strandedAfterRollback,
 } from "./assignmentWrites";
@@ -115,5 +116,55 @@ describe("strandedAfterRollback", () => {
   it("has nothing to strand when no serial was moved", () => {
     expect(strandedAfterRollback({ data: { ok: false } }, [])).toEqual([]);
     expect(strandedAfterRollback({ data: { ok: false } }, undefined)).toEqual([]);
+  });
+});
+
+/**
+ * The verification step, read by name.
+ *
+ * `createMemberVerification` answers 201 with the saved record, so a successful
+ * verification always carries `verificationInfo._id`. Its failure path is a
+ * throw the server turns into a 4xx, which axios rejects, so the chain stops on
+ * its own — measured 2026-11-30, and the reason the earlier claim of a data bug
+ * here was retracted.
+ *
+ * What this guards is the case that is not supposed to happen and would be
+ * silent if it did: a 2xx whose body has no record in it. One call site read
+ * that with optional chaining and carried an `undefined` id into the next
+ * write; the other threw a TypeError that named nothing. Neither is an answer.
+ */
+describe("readVerificationId", () => {
+  it("returns the id the verification was created with", () => {
+    const response = { status: 201, data: { ok: true, verificationInfo: { _id: "ver-1" } } };
+    expect(readVerificationId(response, "Recording the signed document")).toBe("ver-1");
+  });
+
+  it("throws, naming the step, when a 2xx carries no record", () => {
+    const response = { status: 200, data: { ok: true, msg: "Documents pending for signature" } };
+    expect(() => readVerificationId(response, "Recording the signed document")).toThrow(
+      /Recording the signed document/
+    );
+  });
+
+  it("does not hand on an empty id", () => {
+    expect(() =>
+      readVerificationId({ status: 201, data: { verificationInfo: { _id: "  " } } }, "step")
+    ).toThrow();
+    expect(() =>
+      readVerificationId({ status: 201, data: { verificationInfo: {} } }, "step")
+    ).toThrow();
+  });
+
+  it("reports a refusal with its own reason rather than a missing id", () => {
+    const response = { status: 200, data: { ok: false, msg: "the member is not in this company" } };
+    expect(() => readVerificationId(response, "Recording the signed document")).toThrow(
+      /the member is not in this company/
+    );
+  });
+
+  it("says the server did not answer when there is no response at all", () => {
+    expect(() => readVerificationId(undefined, "Recording the signed document")).toThrow(
+      /did not answer/
+    );
   });
 });
