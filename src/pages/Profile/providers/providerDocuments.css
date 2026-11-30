@@ -170,3 +170,42 @@
     grid-column: 2;
   }
 }
+
+/* The in-app document viewer. A supplier document opens here rather than in a
+   new tab: see HistoryDocumentProvider.jsx#viewerBody. */
+.provider-docs__viewer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.provider-docs__frame {
+  width: 100%;
+  height: min(70vh, 720px);
+  border: 1px solid var(--gray-200, #e4e7ec);
+  border-radius: 8px;
+  background: var(--gray-50, #f9fafb);
+}
+
+.provider-docs__viewer-note {
+  margin: 0;
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--gray-600, #475467);
+}
+
+.provider-docs__viewer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The list's Open is a button now where the document can be framed; it has to
+   keep looking like the link it sits beside. */
+button.provider-docs__open {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
