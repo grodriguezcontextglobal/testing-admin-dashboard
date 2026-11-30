@@ -139,7 +139,8 @@ comment next to it.
 
 ## 7. Re-deriving any of it
 
-Steps 2, 4 and 6 are one command each and need no access to anything private:
+Steps 2 and 6 are one command each — three in total, because step 2 is read on both
+origins — and none of them needs access to anything private:
 
 ```bash
 curl -I https://admin.devitrak.net/            # the policy, and its reporting directives
@@ -149,6 +150,9 @@ curl -i -X OPTIONS https://db.devitrak.net/api/csp-report \
      -H "Access-Control-Request-Method: POST" \
      -H "Access-Control-Request-Headers: content-type"
 ```
+
+**Step 4 is not in that list**: it is the browser's own network log for the load in step 3,
+read from the same tab, not a command.
 
 Step 3 needs a browser and nothing else: open the login page, attach a `ReportingObserver`
 for `csp-violation` with `buffered: true`, and count. **The count is not a fixed number** —
