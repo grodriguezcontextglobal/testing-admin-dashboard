@@ -219,6 +219,40 @@ Recorded here so this file is the whole exchange rather than half of it.
 - **`localhost` is still in the production CORS allow-list** — `:5522`, `:5523` and `:3791`,
   with a test pinning the count at three, so the day it drops to zero it shows in a diff.
 
+### Three clarifications from their second reply, 2026-11-30
+
+**1. Nothing on their side ever recorded "zero rows".** They checked rather than assumed:
+the four documents they touched today — `POAM.md`, `SA9_external_services.md` and both
+`GOVRAMP_status` files — mention CSP nowhere. The prediction lived only in the message to
+us, and it is withdrawn. What they passed to Gustavo is the inverted expectation: ~21 days
+of real reports, window starting 2026-11-09, **both `--days 7` and `--days 30`**.
+
+**2. A near-zero result would be ambiguous, and they named why.** The mailbox answers **204
+on absolutely everything, including a Mongo write failure** — which is correct behaviour for
+a browser that does nothing with an error, and means **a silent persistence failure looks
+exactly like "no violations"**. So if the summary comes back at or near zero with the
+endpoint live for three weeks, that is not a result, it is a second question, and the route
+is the first place to look.
+
+**Worth naming because this item's family keeps meeting it:** that is the same shape as the
+weakness in `POAM_2026-11-18_deploy_not_observable.md` — *an output whose silence has two
+meanings cannot evidence a control*. There it was a log that wrote nothing on a healthy
+pass; here it is a 204 that covers both "stored" and "failed to store". **When the summary
+arrives, the package should be able to say the reports were stored, not merely that none
+came back.**
+
+**3. Their production is roughly a month behind their `main`, and that bounds what we can
+cite.** The SI-11 sweep, `errorResponder.js`, the Twilio removal and everything else merged
+today are **in `main` and not deployed**.
+
+For this particular artifact it cuts in our favour: a CSP summary read from production is
+evidence **about production**, collected by the system that is actually serving users, which
+is exactly what an assessor wants. But the general rule has to stay sharp in both packages:
+**"merged" is not "running", and a control evidenced from `main` is evidenced about a system
+nobody is using.** We learned our own version of that on 2026-11-18 and it cost us a POA&M.
+
+---
+
 ### One finding of theirs that lands on our package
 
 Their `docs/SA9_external_services.md` §5, filled today: **of the nine external services, only
@@ -231,5 +265,23 @@ That is an SA-9 question rather than a dashboard control, and it is bigger than 
 this file. It belongs in front of Gustavo before it belongs in D2, because the answer may be
 a procurement decision rather than an engineering one. Their `docs/POAM.md` carries 25 open
 findings today, and `docs/GOVRAMP_status_2026-11-30.md` is the counterpart to our own.
+
+**Two caveats they asked us to keep attached to that headline, and they are right that a
+one-line summary loses both:**
+
+- **S3 is inside the boundary because of our configuration, not because of the service.**
+  The buckets happen to be in `us-east-2`, one of the four regions AWS names in that
+  perimeter. **A bucket created elsewhere would end that**, which makes it a property worth
+  a guard rather than a sentence — and our document bucket,
+  `devitrak.documents.admin.dashboard`, is in `us-east-2` today, which we can confirm only
+  as far as our own evidence goes: it is the host allowed in the deployed CSP's `frame-src`,
+  read today. The authoritative statement about where buckets are created is theirs.
+- **The GovRAMP product list was read only in part**, because it paginates. An absence in
+  their table means *"not in the rows we could read"*, **not "confirmed absent"**. Cite it as
+  an open question about MongoDB, Cloudflare and Microsoft 365, not as a finding against
+  them.
+
+Both are in §5 and §5.1 of their document. Quote the caveats with the headline or do not
+quote the headline.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
