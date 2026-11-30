@@ -227,19 +227,49 @@ the four documents they touched today — `POAM.md`, `SA9_external_services.md` 
 us, and it is withdrawn. What they passed to Gustavo is the inverted expectation: ~21 days
 of real reports, window starting 2026-11-09, **both `--days 7` and `--days 30`**.
 
-**2. A near-zero result would be ambiguous, and they named why.** The mailbox answers **204
-on absolutely everything, including a Mongo write failure** — which is correct behaviour for
-a browser that does nothing with an error, and means **a silent persistence failure looks
-exactly like "no violations"**. So if the summary comes back at or near zero with the
-endpoint live for three weeks, that is not a result, it is a second question, and the route
-is the first place to look.
+**2. A near-zero result would be ambiguous — and the ambiguity is not where either of us
+first thought.** We wrote, from their header comment, that a Mongo write failure would be
+indistinguishable from "no violations". **They read the route instead of trusting the
+comment, and corrected it**: the catch logs `CSP report could not be stored` with the error
+message and *then* returns 204 (`routes/cspReport.js`, `createCspReportHandler`). For that
+path, "stored" and "not stored" are distinguishable, and the package can say so.
 
-**Worth naming because this item's family keeps meeting it:** that is the same shape as the
-weakness in `POAM_2026-11-18_deploy_not_observable.md` — *an output whose silence has two
-meanings cannot evidence a control*. There it was a log that wrote nothing on a healthy
-pass; here it is a 204 that covers both "stored" and "failed to store". **When the summary
-arrives, the package should be able to say the reports were stored, not merely that none
-came back.**
+**The two paths that are genuinely silent are the ones that matter more**, and the first is
+the likely suspect for us specifically:
+
+| Drop path | Trace | Why it matters here |
+|---|---|---|
+| **Rate limiter** — default **60 reports per minute per IP** (`CSP_REPORT_RATE_MAX`) | **None at all** | One page load that violates a policy in a loop — a sprite, a retry, a widget — burns that in seconds. **And behind one corporate NAT, many of our users share an IP**, so a single busy client can silently consume the budget for everyone at that site |
+| **Malformed or oversized body** (>16 kb) | **None** | Same shape, smaller population |
+| Mongo write failure | **Logged** (`warn`) | The one we assumed was silent, and is not |
+
+**Their order to investigate a thin result: limiter first, body size second, Mongo third** —
+because the third one would have told us.
+
+**Two caveats they attached to the logging that does exist**, and the second is the sharper
+one: it is `warn` rather than `error`, so it does not stand out in a scan; and it goes to
+the application log that is the subject of their `APP-2026-002` — **per-process rotation was
+overwriting its own recent entries**, and the fix is not deployed. *A line that was written
+and then lost is not evidence either.* That is the `DVK-ADMIN-2026-001` shape for the third
+time in one afternoon, and at this point the pattern deserves a name in both packages: **a
+control is only as good as the durability of the thing it writes.**
+
+### The decision rule this gives us, which is the useful output
+
+**A thin CSP summary is not permission to switch to enforce.** The three drop paths above
+mean under-reporting is the expected failure direction, and the consequence of acting on an
+incomplete report is asymmetric:
+
+- A summary with findings → we fix them, narrow `img-src`, enforce. Evidence used correctly.
+- A summary that is **empty or implausibly small** → that is a measurement problem until
+  proven otherwise, and enforcing on it means **enforcing blind on exactly the violations we
+  failed to collect**. In a browser, that is a blank screen for whoever hits the directive
+  we never saw.
+
+So when the run happens: if it returns findings, we proceed. If it returns little or
+nothing, the next step is the limiter, not the switch. Written here so the decision is made
+now, while nobody is impatient, rather than on the day the number comes back small and the
+switch looks one click away.
 
 **3. Their production is roughly a month behind their `main`, and that bounds what we can
 cite.** The SI-11 sweep, `errorResponder.js`, the Twilio removal and everything else merged
