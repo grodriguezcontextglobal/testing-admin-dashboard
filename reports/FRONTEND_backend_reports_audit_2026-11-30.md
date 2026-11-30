@@ -163,3 +163,106 @@ not check the other direction — questions we asked that were never answered. T
 second pass, and the same three sweeps invert cleanly.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+---
+
+# Part 2 — the inverse pass: what we asked and never got back
+
+Run the same day, with the three sweeps inverted. **Six of our asks have no answer, and four
+of them because the backend never received the question** — the document was written,
+committed here, and never placed in their folder.
+
+It also killed **two pending items that were not pending at all**, which is the other half of
+an audit's job.
+
+## 6. The asks with no answer
+
+| Our document | Delivered to them? | Answered? | Still live in the code? |
+|---|---|---|---|
+| **`FRONTEND_backend_ask_write_refusal_semantics.md`** | **No** | **No** | **Yes — §7** |
+| **`FRONTEND_backend_ask_update_large_data.md`** (second ask) | **No** | **No** | **Yes — §8** |
+| `FRONTEND_email_wrapper_ask.md` | **No** | **No** | Yes, cosmetic — §9 |
+| `FRONTEND_documents_backend_ask.md` | **No** | Partly, elsewhere | **No — §10, resolved** |
+| `FRONTEND_school_backend_asks.md` | Yes | **No** | Unassessed — school vertical |
+| `FRONTEND_task_queue_changes.md` | Yes | **No** | **No — §10, fixed** |
+
+`FRONTEND_numeric_role_backend_ask_2026-10-14.md` was never delivered either, but was
+answered through `BACKEND_fedramp_server_tasks_REPLY_2026-10-19.md`. It is the exception that
+shows the channel works when something else carries the question.
+
+## 7. The one that matters: a refused write answers `200`
+
+**Never sent. 212 lines, with the evidence already in it.**
+
+Several write endpoints answer **`200` with `{ ok: false, msg }`** when they decline. Axios
+treats `200` as success, so a refusal is indistinguishable from a completed write unless every
+call site opens the body. **These writes are chains**, so when step 2 of 6 is refused, steps 3
+to 6 run against a state that does not exist and the UI reports success.
+
+Not hypothetical — the document records a user hitting it during a walkthrough:
+
+> *"if you are going to give an error message, it should not be transferred."*
+
+**What we did instead of getting an answer:** guarded all ten endpoints by hand. Verified
+today — `src/utils/assignmentWrites.js` plus **eight call sites**, across member assignment,
+staff assignment, returns, supplier returns and item deletion.
+
+**The question we never asked** is the one that would let us stop: *which of those ten
+actually use `200 { ok: false }`, and which already return a real status?* We guarded all of
+them because the client cannot tell the two apart. **A permanent workaround is being carried
+for want of one list.**
+
+## 8. The one that can delete a device that is out with somebody
+
+Same document family, second ask, raised 2026-08-27, never sent.
+
+The rule we wanted on the supplier-return flow: **an item that is out with somebody must not
+be deleted** — `logistic_status !== "in-stock"` and `warehouse !== 1`. It was built and then
+**removed deliberately**, because the data to evaluate it is not in the response: the return
+reads from the `inventory.itemsByIds` catalog entry, whose projection returns neither column.
+Verified today — `returnToSupplier.js` still carries the comment explaining why the guard is
+gone and what would bring it back.
+
+**The consequence, in the document's own words:** *returning items to a supplier can delete an
+item that is still assigned to somebody.* The item record goes, the assignment behind it
+stays, and nothing on the client can tell.
+
+**The ask is two fields on an existing projection** — `logistic_status` and `warehouse`, both
+already rendered by the main inventory table — plus three lines of client code the day they
+arrive. **It has never been asked.**
+
+## 9. The email wrapper
+
+Three requests from a meeting, never sent: the company's logo rather than Devitrak's at the
+top, *"powered by Devitrak"* at the foot, and the white logo on dark backgrounds. Cosmetic,
+customer-visible, and cheap while the template is already being edited. Branding resolves
+server-side from `x-company-id`, so the dashboard has nothing to build either way.
+
+## 10. Two items that were pending only in our notes
+
+**Both were carried as open and are not.** Checked because an audit that only adds to the list
+is doing half the job.
+
+- **PDF document upload** — recorded as *"NOT DONE / BROKEN"* in the queue-migration audit of
+  2026-07-20: a `202 { jobId }` read as a synchronous `data.ok`, so every successful upload
+  showed an error. **Fixed.** The component now lives at
+  `src/components/documents/DocumentUpload.jsx` and polls `/jobs/owned/:jobId`, calling
+  `pollJobStatus(outcome.jobId)`.
+- **`PUT /api/document/:id`** — the October ask said the route was undocumented and therefore
+  *"el botón de guardar de Edit document falla hoy"*. **The route exists**: `api-payloads.md`
+  line 409, `controller/document.js:364`, behind `canManage`. The regenerated contract (W3 of
+  the 10-16 reply) answered it without anyone noticing it had been a question.
+
+## 11. What both passes have in common
+
+Part 1's two findings came from reports that never reached **our** repository. Part 2's come
+from asks that never reached **theirs**. The same failure, pointing both ways: **a document
+that is written and not delivered is indistinguishable, from the other side, from a document
+that was never written.**
+
+Neither side was ignoring the other. The channel just has no receipt.
+
+**The cheapest fix is a convention, not a tool:** a report that asks for something is placed in
+the other repository's `reports/` the same day it is committed here, and an ask with no reply
+after a week is repeated rather than assumed read. Everything in §6 would have been caught by
+that.
