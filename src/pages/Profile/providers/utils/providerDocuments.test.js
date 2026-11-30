@@ -6,6 +6,7 @@ import {
   filterProviderDocuments,
   normalizeProviderDocument,
   sortProviderDocuments,
+  documentViewMode,
 } from "./providerDocuments";
 
 const user = { companyData: { id: "co-1" }, uid: "usr-1" };
@@ -252,5 +253,46 @@ describe("documentTypeCounts", () => {
 
   it("is empty for a supplier with no documents", () => {
     expect(documentTypeCounts([])).toEqual([]);
+  });
+});
+
+/**
+ * Where a supplier document can be shown.
+ *
+ * Opening one in a new tab lands the person on the storage host, and when the
+ * signed link is not accepted what they get is S3's own XML error on a blank
+ * page — outside the app, with no way back and nothing that says which document
+ * it was. So a document that CAN be framed is shown in place.
+ *
+ * It cannot be framed just because it is a URL: `frame-src` names the documents
+ * bucket and nothing else (config/securityHeaders.js), so anything from another
+ * host would be blocked by the policy, and the honest fallback for those is the
+ * new tab we already had.
+ */
+describe("documentViewMode", () => {
+  const bucketPath = "https://s3.us-east-2.amazonaws.com/devitrak.documents.admin.dashboard/a.pdf";
+  const bucketHost = "https://devitrak.documents.admin.dashboard.s3.us-east-2.amazonaws.com/a.pdf";
+
+  it("embeds a document on the documents bucket, in either address form", () => {
+    expect(documentViewMode(bucketPath)).toBe("embed");
+    expect(documentViewMode(bucketHost)).toBe("embed");
+  });
+
+  it("keeps the signature in the URL, so an embed uses the link as given", () => {
+    const signed = `${bucketHost}?X-Amz-Signature=abc&X-Amz-Expires=900`;
+    expect(documentViewMode(signed)).toBe("embed");
+  });
+
+  it("sends anything on another host to a new tab rather than a blocked frame", () => {
+    expect(documentViewMode("https://res.cloudinary.com/demo/raw/upload/a.pdf")).toBe("external");
+    expect(documentViewMode("https://devitrak.documents.admin.dashboard.s3.us-east-2.amazonaws.com.evil.test/a.pdf")).toBe("external");
+  });
+
+  it("refuses anything that is not an https URL", () => {
+    expect(documentViewMode("http://s3.us-east-2.amazonaws.com/devitrak.documents.admin.dashboard/a.pdf")).toBe("external");
+    expect(documentViewMode("javascript:alert(1)")).toBe("none");
+    expect(documentViewMode("")).toBe("none");
+    expect(documentViewMode(null)).toBe("none");
+    expect(documentViewMode(undefined)).toBe("none");
   });
 });

@@ -10,12 +10,16 @@ import "../../../../styles/global/actionForm.css";
 import "../providerDocuments.css";
 import {
   documentTypeCounts,
+  documentViewMode,
   filterProviderDocuments,
   normalizeProviderDocument,
   sortProviderDocuments,
 } from "../utils/providerDocuments";
 
 const MODAL_WIDTH = 720;
+// Wider only while a document is on screen: a page of a scanned invoice at
+// 720px is unreadable, and the list does not need the room.
+const VIEWER_WIDTH = 1040;
 
 /**
  * Everything filed against one supplier.
@@ -44,13 +48,18 @@ const HistoryDocumentProvider = ({
   const [typeFilter, setTypeFilter] = useState(null);
   const [term, setTerm] = useState("");
   const [order, setOrder] = useState("desc");
+  // The document being read, or null for the list. One modal, two views: a
+  // modal opened from inside another modal buries the close buttons.
+  const [viewing, setViewing] = useState(null);
 
   const documents = useMemo(
     () =>
       (Array.isArray(selectedProvider?.documents)
         ? selectedProvider.documents
         : []
-      ).map(normalizeProviderDocument),
+      )
+        .map(normalizeProviderDocument)
+        .map((doc) => ({ ...doc, mode: documentViewMode(doc.url) })),
     [selectedProvider]
   );
 
@@ -63,6 +72,7 @@ const HistoryDocumentProvider = ({
   const close = () => {
     setTypeFilter(null);
     setTerm("");
+    setViewing(null);
     setOpenDocumentHistory(false);
   };
 
@@ -156,7 +166,17 @@ const HistoryDocumentProvider = ({
                   >
                     {doc.typeLabel}
                   </span>
-                  {doc.url ? (
+                  {doc.mode === "embed" ? (
+                    <button
+                      type="button"
+                      className="provider-docs__open"
+                      onClick={() => setViewing(doc)}
+                    >
+                      Open
+                    </button>
+                  ) : doc.mode === "external" ? (
+                    /* Not on the documents bucket, so the policy would block a
+                       frame. The new tab is the honest fallback, not a default. */
                     <a
                       className="provider-docs__open"
                       href={doc.url}
@@ -199,13 +219,63 @@ const HistoryDocumentProvider = ({
     </div>
   );
 
+  /**
+   * The document itself, framed.
+   *
+   * It stays inside the app on purpose. A new tab lands on the storage host,
+   * and a signed link the host does not accept answers with S3's own XML
+   * error on a blank page — no title, no way back, and nothing saying which
+   * document it was. Here a document that does not appear has its title above
+   * it and a sentence underneath saying what to try.
+   *
+   * The note is permanent rather than conditional: a cross-origin frame does
+   * not tell the page whether it loaded, so promising to detect the failure
+   * would be a promise we cannot keep. Saying so once, quietly, is honest and
+   * costs the reader nothing.
+   */
+  const viewerBody = () => (
+    <div className="provider-docs__viewer">
+      <iframe
+        className="provider-docs__frame"
+        src={viewing.url}
+        title={viewing.title}
+      />
+      <p className="provider-docs__viewer-note">
+        If the document does not appear, its link may have expired. Open it in a
+        new tab to see what the storage service says, or upload it again.
+        {" "}
+        <a href={viewing.url} target="_blank" rel="noopener noreferrer">
+          Open in a new tab
+        </a>
+      </p>
+    </div>
+  );
+
+  const viewerTitle = () => (
+    <div className="provider-docs__viewer-head">
+      <GrayButtonComponent
+        size="sm"
+        title="Back to documents"
+        buttonType="button"
+        func={() => setViewing(null)}
+      />
+      <div>
+        <p className="provider-docs__title">{viewing.title}</p>
+        <p className="provider-docs__meta">
+          {viewing.typeLabel}
+          {viewing.uploadedAtLabel ? ` · ${viewing.uploadedAtLabel}` : ""}
+        </p>
+      </div>
+    </div>
+  );
+
   return (
     <ModalUX
-      title={titleRender()}
-      body={bodyModal()}
+      title={viewing ? viewerTitle() : titleRender()}
+      body={viewing ? viewerBody() : bodyModal()}
       openDialog={openDocumentHistory}
       closeModal={close}
-      width={MODAL_WIDTH}
+      width={viewing ? VIEWER_WIDTH : MODAL_WIDTH}
     />
   );
 };

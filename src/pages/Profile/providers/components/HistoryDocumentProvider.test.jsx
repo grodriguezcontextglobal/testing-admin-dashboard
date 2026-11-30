@@ -148,3 +148,69 @@ describe("HistoryDocumentProvider", () => {
     expect(screen.getByText("No documents filed yet")).toBeInTheDocument();
   });
 });
+
+/**
+ * Opening a document.
+ *
+ * It used to be a link to the storage host. When the signed URL is not
+ * accepted, that lands the person on S3's own XML error, on a blank page,
+ * outside the app, with nothing saying which document it was. A document on
+ * the documents bucket is framed in place instead — and only that bucket,
+ * because `frame-src` names it and nothing else, so anything from elsewhere
+ * would be a frame the policy blocks.
+ */
+describe("HistoryDocumentProvider — opening a document", () => {
+  const BUCKET = "https://devitrak.documents.admin.dashboard.s3.us-east-2.amazonaws.com";
+  const onBucket = [
+    {
+      id: "b1",
+      title: "Signed agreement",
+      document_type: "contract",
+      uploadedAt: "2026-07-02T10:00:00.000Z",
+      url: `${BUCKET}/agreement.pdf?X-Amz-Signature=abc`,
+      size: 1024,
+    },
+  ];
+
+  beforeEach(() => {
+    setOpen.mockClear();
+    onUploadDocument.mockClear();
+  });
+
+  it("shows a bucket document in place rather than sending it to a new tab", () => {
+    wrap(onBucket);
+    fireEvent.click(screen.getByText("Open"));
+
+    const frame = document.querySelector("iframe.provider-docs__frame");
+    expect(frame).not.toBeNull();
+    expect(frame).toHaveAttribute("src", `${BUCKET}/agreement.pdf?X-Amz-Signature=abc`);
+    expect(frame).toHaveAttribute("title", "Signed agreement");
+    // The list is behind the document, not beside it.
+    expect(screen.queryByPlaceholderText("Title or type")).toBeNull();
+  });
+
+  it("names the document it is showing, and offers the way back", () => {
+    wrap(onBucket);
+    fireEvent.click(screen.getByText("Open"));
+
+    expect(screen.getByText("Signed agreement")).toBeTruthy();
+    fireEvent.click(screen.getByText("Back to documents"));
+    expect(document.querySelector("iframe.provider-docs__frame")).toBeNull();
+    expect(screen.getByPlaceholderText("Title or type")).toBeTruthy();
+  });
+
+  it("says what to try when the frame stays empty, because it cannot know that it did", () => {
+    wrap(onBucket);
+    fireEvent.click(screen.getByText("Open"));
+
+    const fallback = screen.getByText("Open in a new tab");
+    expect(fallback).toHaveAttribute("href", `${BUCKET}/agreement.pdf?X-Amz-Signature=abc`);
+    expect(fallback).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("does not frame a document from another host, which the policy would block", () => {
+    wrap([{ ...onBucket[0], url: "https://res.cloudinary.com/demo/raw/upload/a.pdf" }]);
+    fireEvent.click(screen.getByText("Open"));
+    expect(document.querySelector("iframe.provider-docs__frame")).toBeNull();
+  });
+});

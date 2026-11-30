@@ -57,6 +57,48 @@ const resolveUrl = (doc) => {
   return candidate ? text(candidate) : null;
 };
 
+/**
+ * The hosts a supplier document can be framed from.
+ *
+ * These are the two address forms of the documents bucket, and they are the
+ * two the Content-Security-Policy names in `frame-src`
+ * (config/securityHeaders.js). Keeping the list here rather than deriving it
+ * means a document from somewhere else falls back to a new tab instead of
+ * being embedded into a frame the policy will block.
+ */
+const EMBEDDABLE_HOSTS = new Set([
+  "s3.us-east-2.amazonaws.com",
+  "devitrak.documents.admin.dashboard.s3.us-east-2.amazonaws.com",
+]);
+
+/**
+ * Where a document can be shown: `embed`, `external`, or `none`.
+ *
+ * Opening a supplier document in a new tab lands the person on the storage
+ * host, and when the signed link is not accepted, what they get is S3's own
+ * XML error on a blank page — outside the app, with nothing saying which
+ * document it was. A document we are allowed to frame is shown in place
+ * instead, where a failure can be explained next to the document's own title.
+ *
+ * The host is compared whole, so a look-alike
+ * (`…amazonaws.com.evil.test`) is not it. `https` only: the policy would not
+ * load an `http` frame on an `https` page anyway.
+ *
+ * @param {string|null|undefined} url
+ * @returns {"embed"|"external"|"none"}
+ */
+export const documentViewMode = (url) => {
+  const value = text(url);
+  if (!value || !/^https?:\/\//i.test(value)) return "none";
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:") return "external";
+    return EMBEDDABLE_HOSTS.has(parsed.hostname.toLowerCase()) ? "embed" : "external";
+  } catch {
+    return "none";
+  }
+};
+
 /** The multipart body the endpoint accepts. `document` is the multer field. */
 export const buildProviderDocumentForm = ({
   file,
