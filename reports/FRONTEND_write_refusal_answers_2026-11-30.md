@@ -40,47 +40,68 @@ distinctly from 400 at the lease step, because the operator's next action is dif
 
 ---
 
-## 2. The bug: `ok: true` that does not mean what the chain assumes
+## 2. RETRACTED, same day: there is no live data bug here
 
-**This is theirs by discovery and ours by consequence.** They flagged it unprompted while
-answering something else:
+**This section first claimed that a member with unsigned documents could be assigned a
+device and have it taken out of stock. That is wrong, and it is retracted.** It is kept
+rather than deleted because the retraction is more useful than the claim was.
 
-> `createMemberVerification` can answer
-> `200 { ok: true, msg: "Documents pending for signature", document: [the unsigned ones] }`.
-> **`ok: true` here does not mean the document is signed — it means signatures are missing.**
+**What happened.** The backend flagged, while answering something else, that a handler can
+answer `200 { ok: true, msg: "Documents pending for signature", document: [...] }`. We built
+this section on it. They then corrected themselves: **that response is not
+`createMemberVerification`'s** — it belongs to
+`staffMemberVerificationSignedDocumentForAssignmentDevices`
+(`POST /document/verification/staff_member/check_signed_document`). They had read a line
+range that ran past the end of one function into the next.
 
-Our guards check `ok === false`. **This passes them.** Verified in both call sites today, and
-they behave differently:
+**What `createMemberVerification` actually does** (`controller/document.js:936`): creates the
+record with every document at `signature: false` — on purpose, the signature comes later —
+and answers **201** with `ok: true` and `verificationInfo`. No 200 branch, no `ok: false`.
+"Signatures missing" is the **normal** state at that instant, not an anomaly. Its only
+failure path is a throw, which `respondError` turns into a 4xx/5xx.
 
-| Call site | Reads | Behaviour on "pending signature" |
-|---|---|---|
-| `AssignmentDevicesToMember.jsx:327` | `verification.data.verificationInfo._id` | **Throws** — `verificationInfo` is absent. Ugly, but the chain stops. Fail-closed by accident |
-| **`AssignDeviceDrawer.jsx:211`** | `verification?.data?.verificationInfo?._id` | **`undefined`, and the chain continues** — the very next write is `item-out-warehouse` with `warehouse: 0` |
+**And that is where our side had to be measured rather than assumed, because they could not
+see it.** Their correction said our optional chaining turned that failure into `undefined`
+and let the chain continue. **It does not**, and here is why:
 
-**So in the drawer, a member with unsigned documents gets the device assigned and taken out
-of stock, against a verification that does not exist.** The optional chaining that looks
-defensive is what makes it dangerous: it converts a missing record into a silent `undefined`
-and walks on.
+- `src/api/devitrakApi.jsx:135` — the response interceptor ends in `return Promise.reject(error)`.
+  **A 4xx or 5xx rejects.** `await` throws; `verification` is never assigned.
+- In `AssignDeviceDrawer.jsx` that `await` sits inside the `try` that wraps the whole chain,
+  so the throw jumps straight to its `catch`. **`item-out-warehouse` never runs.**
 
-That call site also does not go through `assertWriteSucceeded` at all — it posts directly.
-Its own comment explains that verification is done first *"deliberately"*, precisely so a
-failure between the two steps cannot leave a unit missing from stock. **The intent is right
-and the check is missing.**
+**So the chain already stops on the only failure path that exists.** No device leaves stock
+against a missing verification. Nothing to fix urgently, and nothing was broken in
+production.
 
-### The fix, which is small and should be tested first
+### What survives, as hardening rather than as an incident
 
-1. A **named reader** for that response: a verification is successful only when
-   `verificationInfo._id` is present. `msg: "Documents pending for signature"` with a
-   `document` array is a **refusal**, and the operator should be told which documents are
-   pending — the list is right there in the body.
-2. Apply it at **both** call sites, and route the drawer's call through the same guard as the
-   rest of the chain.
-3. A test per call site: pending-signature response in, no `item-out-warehouse` out.
+1. **The two call sites still diverge** — one reads `verification.data.verificationInfo._id`,
+   the other `verification?.data?.verificationInfo?._id`. Today both are safe. The `?.` one
+   is the one that would *not* fail closed **if a 2xx ever arrived without
+   `verificationInfo`** — a contract change, a proxy, an older deployed build. That is a
+   latent fragility, worth removing while we are here, and worth exactly that much urgency.
+2. **`AssignDeviceDrawer` does not route that write through `assertWriteSucceeded`** while
+   every other step in the chain does. Consistency, not a bug.
 
-**Severity: this is the same class as the walkthrough failure that started the original ask**
-— an error shown and the device transferred anyway — except here no error is shown at all.
+### The one that is real, and is on their side — and we do call it
 
----
+Their correction came with a finding we would not have made: that check route contains
+
+```js
+if (!contract || contract.length === 0) return;
+```
+
+a bare `return` with **no response**, so the request hangs until the global
+`res.setTimeout(30000)` answers **408**.
+
+**We call it in five places** — `useStaffEquipmentData.js`, `StaffMember.jsx`,
+`Consumer.jsx` and two in `SignedContractViewHigherLevelPermissions.jsx`, the first of which
+is a hook that runs on screen load. **So when a verification does not exist, those screens
+sit for thirty seconds and then receive a 408 that explains nothing.** Not data loss — but
+exactly the sort of symptom that gets reported as "that tab is slow" and never traced.
+
+**Theirs to fix** (a 404 with a reason). Ours is to know the symptom, so the next person who
+sees a thirty-second wait on a staff equipment tab has somewhere to look.
 
 ## 3. `update-large-data`: answered by the code, and better than we asked
 
@@ -133,6 +154,7 @@ finding neither side was looking for**, in a handler we had already listed and g
 
 The guards we built in the meantime were the right call and are staying. But they guarded
 the shape we could see. **The one that got through is the one somebody had to tell us
-about.**
+about** — and then correct, which is the part that makes the exchange worth having. A
+finding that survives its own retraction is worth more than one nobody checked.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
