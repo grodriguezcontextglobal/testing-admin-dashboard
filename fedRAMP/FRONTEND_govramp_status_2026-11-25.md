@@ -245,7 +245,7 @@ The honest framing for the record is also the most favourable one: this is the s
 | | Criterion | Evidence |
 |---|---|---|
 | 1 | Root cause recorded and fixed | The updater had never been installed; it is installed and deploying on its own |
-| 2 | A stopped updater is visible within 20 minutes, from outside the VM | **The drill went red at 2026-11-23 16:19 UTC** (`workflow_dispatch`, conclusion `failure`) — the alarm path ran end to end against real data for the first time. The document's own wording: *"criterion 2 is met on the first drill run that goes red"* |
+| 2 | A stopped updater is visible within 20 minutes, from outside the VM | ~~**The drill went red at 2026-11-23 16:19 UTC** (`workflow_dispatch`, conclusion `failure`) — the alarm path ran end to end against real data for the first time.~~ **Corrected 2026-11-30: this is wrong.** That run failed at the *sampling* step with `exit code 22` — curl refusing a 5xx — because production was down at the time. It never read a tag or reached the alarm. Criterion 2 was met on **2026-11-30**, run `46425368185`, against a healthy production. See `POAM_2026-11-18_deploy_not_observable.md` §8.1 |
 | 3 | Production states its version and the check reads it | `https://admin.devitrak.net/version.json` returns `admin-20261124-193949-51172fb`, matching the latest release and today's `main` |
 | 4 | Change management describes the pipeline as it is | D3 rows 6 and 7 |
 

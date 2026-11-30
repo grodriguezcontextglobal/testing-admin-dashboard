@@ -1,0 +1,138 @@
+# POA&M — Nothing observes whether the site is up
+
+**Item ID:** DVK-ADMIN-2026-002
+**Opened:** 2026-11-30
+**Status:** Open
+**Risk:** Moderate
+**Controls:** CP-2, SI-4, IR-4, IR-5, AU-6
+**Asset:** `admin.devitrak.net` and `ops.devitrak.net` — one React SPA, two IIS sites on DEVITRACKAPP behind openresty
+**Point of contact:** Gustavo Rodriguez (DEVITRACKAPP is reachable only by Remote Desktop)
+**Predecessor:** `POAM_2026-11-18_deploy_not_observable.md` (`DVK-ADMIN-2026-001`), closed 2026-11-30. Same weakness class, one layer further out
+**Source of discovery:** The incident of 2026-11-23 — `INCIDENT_2026-11-23_both_origins_500.md`
+**Target completion:** **2026-12-07** (proposed; one working week)
+
+---
+
+## 1. The weakness
+
+**No check anywhere asks whether the site answers.** Both production origins returned 500 on
+every request for about three hours on 2026-11-23, and the first thing to notice was a
+person doing a cold load, roughly an hour after it began.
+
+The predecessor item built a monitor that lives outside DEVITRACKAPP and reports when the
+deployed version is not the released one. That monitor worked, stayed green throughout, and
+was right to: **it answers a different question.** Stated as an assessor would:
+
+| Question | Answered by | State |
+|---|---|---|
+| Is production serving the release we published? | `deploy-check.yml` | **Yes**, since 2026-11-23, alarm proven 2026-11-30 |
+| **Is production answering at all?** | — | **Nothing** |
+
+## 2. Why the gap is not obvious, and therefore worth writing down
+
+Three observers failed independently on 2026-11-23, which is what makes this a control gap
+rather than an unlucky day.
+
+**2.1 — A browser already open cannot see it.** The service worker serves the app shell
+from its precache, and the API is on a different machine and was healthy. Every session
+already open went on working for hours. **Any availability check that runs through a
+warm browser measures the cache, not the server**, and so do all the people best placed to
+report an outage.
+
+**2.2 — The version check declined to conclude, correctly.** At 16:12:57, mid-outage, it
+ran and reported success without requesting the site once: the latest release was 14
+minutes old, inside the 20-minute deploy window, so the job stopped before sampling. That
+tolerance is deliberate and right for its own question. But **an incident response produces
+a run of releases 20–40 minutes apart**, which is exactly when this check is most likely to
+be inside its window — so the one monitor we had was at its least able to notice precisely
+when it mattered most.
+
+**2.3 — A red run is not an alarm.** The 16:19 drill went red at the sampling step because
+the site was down, and that red was read for five days as proof that the alarm path worked.
+See `DVK-ADMIN-2026-001` §8.1.
+
+## 3. Impact
+
+**Availability only**, and the honest rating is Moderate rather than High: the failure mode
+refuses requests, it does not serve them wrongly. No data was exposed, altered or lost on
+2026-11-23 and none could be by this cause.
+
+What the gap costs an assessment:
+
+- **CP-2 / SI-4.** "How do you know production is up?" currently reduces to "someone would
+  open it". The system has one measured counter-example, three hours long.
+- **IR-4 / IR-5.** Detection time is an incident-response metric. Ours for the only
+  incident on record is *not determinable* — bounded to a one-hour window, by hand.
+- **Anyone new to the site is the whole exposed population.** A cold load is a new user, a
+  new device, a signed-out session, or a client opening the link for the first time. The
+  outage was invisible to existing users and total for everyone else.
+
+## 4. Remediation
+
+### M1 — An availability check, outside both machines · owner dashboard · due 2026-12-07
+
+A scheduled workflow, in GitHub Actions rather than on DEVITRACKAPP, that requests **both
+origins** and asserts an HTTP 200 with the expected content type. Design constraints, each
+one learned from 2026-11-23 rather than invented:
+
+- **Unconditional.** No deploy window, no release-age gating, no skipping. Availability has
+  no "slow but fine" state that looks like a 500.
+- **Both origins.** `ops.devitrak.net` is a separate IIS site. It went down with the other
+  one, and the console on it is now the subject of an SSP section.
+- **Server-side request, no browser, no cache.** `curl` has no service worker, which is the
+  whole point; send `no-store` and a cache-busting parameter anyway, because openresty sits
+  in front and is not ours.
+- **Two consecutive failures before alarming**, the same "tolerate slow, alert on stuck"
+  rule as the predecessor — a single sample can be confidently wrong.
+- **Alarm the same way:** a red run plus an issue that outlives the run's retention, closing
+  itself when the site answers again.
+
+### M2 — Prove this alarm fires · owner dashboard · due 2026-12-07
+
+A drill input on the same pattern: assert against a condition that cannot hold, so the
+mismatch branch runs end to end, open no issue, leave the red run as the evidence.
+
+**Do not accept a red run as proof of an alarm unless the log shows every step of the alarm
+path executing.** That mistake is recorded in `DVK-ADMIN-2026-001` §8.1 and this milestone
+exists in this form because of it.
+
+### M3 — Carried from DVK-ADMIN-2026-001: `version.json` has no cache headers · owner Gustavo → openresty admin
+
+Two mechanisms were tried; both were absent from the response, and **no resource on the
+site returns `Cache-Control`**, which points past IIS to the proxy. **Risk accepted with a
+compensating control**: both checks send `no-cache` and a cache-busting parameter, and the
+file carries `ETag` and `Last-Modified`. The question is one sentence: does openresty strip
+`Cache-Control` and `Expires` on responses from these origins? Tracked, not closed.
+
+### M4 — Record the recycle requirement · owner dashboard · due 2026-12-07
+
+`FRONTEND_D3_change_management_2026-11-03.md`, step 6: **a deploy that changes `web.config`
+does not take effect until the application pools recycle.** This cost an hour of apparently
+ineffective rollbacks during the incident. It is incident corrective action A3.
+
+## 5. Interim position
+
+- **Production is healthy**, verified today: both origins serve `admin-20261127-214046-5f68cfa`,
+  200 with the full security header set.
+- **Treat "the team has it open and it works" as no evidence at all** until M1 exists. A
+  cold load from a device with no service worker is the only check a person can run today,
+  and it is one request.
+- The version check keeps running and keeps being useful for its own question.
+
+## 6. Completion criteria
+
+This item closes when all of the following are true:
+
+1. A check outside both machines requests **both origins unconditionally** and fails
+   visibly when either does not answer 200.
+2. Its alarm path has run **end to end** in a drill, with the log showing every step, and
+   that run is linked here.
+3. Replayed against the 2026-11-23 timeline, the check would have reported within 20
+   minutes of onset — stated with the reasoning, not asserted.
+4. `INCIDENT_2026-11-23_both_origins_500.md` A1 is marked done and references the run.
+
+M3 is explicitly **not** a completion criterion: it is a risk accepted with a compensating
+control, and it closes when someone with access to openresty answers, not when we ship
+something.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

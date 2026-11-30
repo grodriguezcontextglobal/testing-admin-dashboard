@@ -149,7 +149,7 @@ The three commands in §8 that produced the numbers above **are** the missing te
 
 | Control | Status | Implementation | Evidence |
 |---|---|---|---|
-| CP-2, SI-4 Detection of a production failure | **Partial — dashboard** | A scheduled external check compares `version.json` against the expected tag (#129), proves its own alarm fires in drill mode (#131), and has run **clean on its last six scheduled runs, most recently 2026-11-26T15:41Z**. It answers *"is the deployed version the one we released"* — **not** *"is the site up"*. It would not have gone red for the 11-23 outage | `gh run list --workflow=deploy-check.yml` |
+| CP-2, SI-4 Detection of a production failure | **Partial — dashboard** | A scheduled external check compares `version.json` against the expected tag (#129), ~~proves its own alarm fires in drill mode (#131)~~ — **corrected 2026-11-30: the 11-23 drill proved nothing of the kind; it died at the sampling step because production was returning 500. The alarm path was first exercised end to end on 2026-11-30, run `46425368185`** — and has run **clean on its last six scheduled runs, most recently 2026-11-26T15:41Z**. It answers *"is the deployed version the one we released"* — **not** *"is the site up"*. It would not have gone red for the 11-23 outage | `gh run list --workflow=deploy-check.yml` |
 
 ---
 
