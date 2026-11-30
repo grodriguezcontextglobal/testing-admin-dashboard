@@ -2,7 +2,9 @@
 
 **Item ID:** DVK-ADMIN-2026-001
 **Opened:** 2026-11-18
-**Status:** Open
+**Status:** **Closed 2026-11-30** — all four completion criteria met and evidenced; see §8
+**Target completion:** 2026-11-25 — **closed five days late**, and §8 says why
+**Successor item:** `POAM_2026-11-30_site_availability_not_observed.md` (`DVK-ADMIN-2026-002`) carries the two things this item does **not** close
 **Risk:** Moderate
 **Controls:** CM-3, CM-4, SA-10, SI-2, AU-6
 **Asset:** `admin.devitrak.net` — React SPA served by IIS on **DEVITRACKAPP**
@@ -265,3 +267,101 @@ which makes it a test of the code and not of a mock of it.
 **Criterion 2 is met on the first drill run that goes red**, and that run is the evidence to
 keep. Run it after any change to this workflow, and periodically, the way one tests a smoke
 alarm rather than waiting for a fire.
+
+---
+
+## 8. Closure, 2026-11-30
+
+### 8.1 A correction first, because it is the reason this item did not close on 11-25
+
+The status notes of **2026-11-25 and 2026-11-26 both state that criterion 2 was met by the
+drill run of 2026-11-23T16:19Z**, described as "the alarm path ran end to end against real
+data for the first time".
+
+**That is wrong.** That run (`45215113601`) failed at the *sampling* step with
+`exit code 22` — curl refusing an HTTP error response. It never read a tag, never took a
+second sample, never reached the comparison and never reached the alarm step. It went red
+because **production was returning 500 at the time**: the drill was dispatched in the middle
+of the outage recorded in `INCIDENT_2026-11-23_both_origins_500.md`.
+
+A red run is not evidence that an alarm fires. It is evidence that *something* failed, and
+in this case the something was the system under test, not the test. The criterion's own
+wording — *"the alarm path runs end to end"* — was not satisfied, and the item was carried
+as satisfied for five days on that reading. Recorded here rather than corrected quietly,
+for the same reason M5 exists.
+
+### 8.2 The evidence that does satisfy criterion 2
+
+The drill was re-run on **2026-11-30T13:08:23Z against a healthy production**, run
+[`46425368185`](https://github.com/grodriguezcontextglobal/testing-admin-dashboard/actions/runs/46425368185),
+conclusion **failure**, duration 2 m 16 s. Every step of the mismatch branch executed:
+
+```
+DRILL: true
+Latest release admin-20261127-214046-5f68cfa, published 3807 minute(s) ago.
+Drill: skipping the window so the mismatch branch can run.
+Drill: expecting admin-20261127-214046-5f68cfa-DRILL-THIS-TAG-CANNOT-EXIST, which no release will ever be.
+First sample disagrees: production serves admin-20261127-214046-5f68cfa, latest release is …-DRILL-THIS-TAG-CANNOT-EXIST
+Resampling in 120s before concluding anything.
+Second sample disagrees too: production serves admin-20261127-214046-5f68cfa.
+→ Report a stuck deployment: Process completed with exit code 1
+```
+
+What this proves, precisely, and it is more than the 11-23 run proved:
+
+- `version.json` was **read successfully, twice**, 120 seconds apart — so the drill tested
+  the alarm rather than stopping at "cannot read", which is the distinction the workflow's
+  own comment insists on.
+- Both samples disagreed, the resample wait ran for real, and execution reached the
+  **reporting step** — the one that opens the issue in a real outage.
+- The run is red and **no issue was opened**: `gh issue list --label deploy-stuck --state all`
+  returns nothing. The drill left no false incident in this item's history.
+
+The alarm path has now fired, end to end, against real data. Run the drill after any change
+to `deploy-check.yml`, and periodically.
+
+### 8.3 Completion criteria, final
+
+| | Criterion | State | Evidence |
+|---|---|---|---|
+| 1 | Root cause of the 2026-11-18 stall recorded and fixed | **Met** | §5, finding of 2026-11-19: the updater had never been installed; installed and deploying on its own since |
+| 2 | A stopped updater is visible within 20 minutes, from outside the VM | **Met 2026-11-30** | §8.2, run `46425368185`. Healthy path demonstrated 2026-11-23 at 14:24 |
+| 3 | Production states its own version and the external check reads it | **Met** | `version.json` live on both origins; read by the check on every scheduled run, most recently today |
+| 4 | The change-management document describes the pipeline as it is | **Met** | D3 rows 6 and 7, updated 2026-11-23 |
+
+**Operating evidence since:** `deploy-check.yml` has run on schedule continuously, and the
+six most recent scheduled runs before this closure — 2026-11-28T22:59Z through
+2026-11-30T12:23Z — all concluded success, each naming the tag production serves.
+
+### 8.4 What this item does not close
+
+Two things are carried forward to **`DVK-ADMIN-2026-002`** rather than left behind here.
+Neither is a reason to keep this item open: both are about a *different* question than the
+one this item asks.
+
+1. **Availability is still not observed.** This item makes "production is serving the
+   release we published" answerable from outside the VM. It does not answer "is the site
+   up". On 2026-11-23 the site returned 500 on every request for about three hours while
+   this very check reported success at 16:12 — because the release was inside the 20-minute
+   window, so the job concluded without requesting the site at all. That is not a defect in
+   this control; it is the boundary of it, now documented.
+2. **`version.json` carries no cache headers.** Two mechanisms were tried and both were
+   absent from the response, and no resource on the site returns `Cache-Control` — which
+   points at the openresty proxy in front of IIS, which is not ours to inspect. Risk
+   accepted, with the compensating control already in place: the check sends `no-cache` and
+   a cache-busting parameter, and `version.json` carries `ETag` and `Last-Modified`. The
+   question for whoever administers openresty remains one sentence long.
+
+### 8.5 Closing note
+
+This item was opened because a published release did not reach production and nothing said
+so. That is now false in both halves: the deployment happens by itself, and if it stops, a
+check outside the machine says so and has been shown to say so.
+
+It closed five days past its target date, and for four of those five days it was *finished
+and still marked open* — which, as the 11-25 and 11-26 notes both said, reads worse to an
+assessor than the weakness it records. The fifth day is §8.1: the evidence we believed we
+had did not say what we said it said. Both failure modes are about the record rather than
+the system, and both are why `INCIDENT_2026-11-23_both_origins_500.md` §9 exists.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
