@@ -12,6 +12,7 @@ import {
   resolveProfileTab,
   resourceDiscriminator,
   sectionStatusTone,
+  readCell,
 } from "./clientProfile";
 
 describe("CLIENT_PROFILE_TABS", () => {
@@ -323,5 +324,49 @@ describe("resourceDiscriminator", () => {
     const first = resourceDiscriminator("events");
     first.type = "tampered";
     expect(resourceDiscriminator("events")).toEqual({ type: "event" });
+  });
+});
+
+/**
+ * Reading a cell when the server's field name is not the column's key.
+ *
+ * The inventory table showed an empty Device column: it reads `group`, because
+ * the SQL column is `item_group` and that is the word the rest of the app uses,
+ * and on 2026-11-25 we told the backend we would read it. Production sends
+ * `deviceName`.
+ *
+ * Which name is right is their decision and ours to follow, but an empty column
+ * while that is settled is the worst of both: the data arrived and the screen
+ * dropped it. A column may therefore name aliases, and the first one present
+ * wins -- so the table keeps working whichever name the response carries, and
+ * keeps working on the day the other one appears.
+ */
+describe("readCell", () => {
+  it("reads the column's own key when the row has it", () => {
+    expect(readCell({ group: "Radio" }, { key: "group" })).toBe("Radio");
+  });
+
+  it("falls back to an alias when the key is absent", () => {
+    expect(readCell({ deviceName: "Radio" }, { key: "group", aliases: ["deviceName"] })).toBe("Radio");
+  });
+
+  it("prefers the key over an alias when both are present", () => {
+    const row = { group: "Radio", deviceName: "Walkie" };
+    expect(readCell(row, { key: "group", aliases: ["deviceName"] })).toBe("Radio");
+  });
+
+  it("does not treat an empty string as present, because that is what a missing name looks like", () => {
+    expect(readCell({ group: "   ", deviceName: "Radio" }, { key: "group", aliases: ["deviceName"] })).toBe("Radio");
+  });
+
+  it("keeps a falsy value that means something", () => {
+    // 0 and false are answers. Only null, undefined and blank text are not.
+    expect(readCell({ total: 0 }, { key: "total", aliases: ["count"] })).toBe(0);
+    expect(readCell({ active: false }, { key: "active" })).toBe(false);
+  });
+
+  it("returns undefined when neither the key nor any alias is there", () => {
+    expect(readCell({}, { key: "group", aliases: ["deviceName"] })).toBeUndefined();
+    expect(readCell(undefined, { key: "group" })).toBeUndefined();
   });
 });

@@ -234,6 +234,36 @@ const formatDate = (iso, withTime) => {
 };
 
 /** One cell or field as display text. A dash for anything missing. */
+/**
+ * The value for one cell, given the row and the column config.
+ *
+ * A column names the field it wants (`key`), and may name others the same
+ * value has been seen under (`aliases`). The first one present wins.
+ *
+ * This exists because of the inventory Device column: it reads `group` -- the
+ * SQL column is `item_group`, and on 2026-11-25 we told the backend that is
+ * the name we would read -- and production sends `deviceName`. Which name is
+ * right is their call and ours to follow; an empty column while that is
+ * settled is the worst of both, because the data arrived and the screen threw
+ * it away.
+ *
+ * "Present" excludes blank text, since a missing name arrives as "" as often
+ * as it is absent, but keeps `0` and `false`: those are answers.
+ */
+export const readCell = (row, column) => {
+  const present = (value) =>
+    value !== undefined && value !== null && !(typeof value === "string" && value.trim() === "");
+
+  const own = row?.[column?.key];
+  if (present(own)) return own;
+
+  for (const alias of column?.aliases ?? []) {
+    const value = row?.[alias];
+    if (present(value)) return value;
+  }
+  return own;
+};
+
 export const formatSectionValue = (format, value, row = {}) => {
   if (format === "list") {
     if (!Array.isArray(value)) return isEmpty(value) ? "—" : String(value);
