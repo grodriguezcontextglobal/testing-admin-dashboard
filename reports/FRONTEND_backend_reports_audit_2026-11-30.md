@@ -42,8 +42,19 @@ const COMPANY_ID_ROUTE = /\/api\/(staff|admin|company|stripe|nodemailer)(\/|$)/;
 
 The same five families, unchanged. **The ask was never done.**
 
+**Corrected 2026-12-01, before anyone quotes it.** This section said the audit row is written
+with **no company**. It is not. The backend measured their own middleware on 2026-12-01: with
+no header, the row falls back to the last company remembered for that actor and is marked
+**`company_source: 'last_seen'`**. The tenant was **inferred, not absent**.
+
+That is a weaker finding than the one published here, and it survives as one: **a trail that
+guesses the tenant is not a trail that records it**, and it guesses precisely where tenancy
+is ambiguous. With the header the tenant is declared, which is what AU-2/AU-12 ask for. The
+fix shipped on 2026-12-01; the sentence below is kept so the correction has something to
+correct.
+
 **Why it matters more than it looks.** This is not a convenience header. The consequence
-the backend describes is that **an audit row loses its company** — so for a person who
+the backend described in 2026-10 is that **an audit row loses its company** — so for a person who
 belongs to more than one company, their actions on receivers, events, documents and
 transactions are recorded against no company at all, and become visible only to a platform
 `super_user`. That is:
