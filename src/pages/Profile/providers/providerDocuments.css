@@ -209,3 +209,16 @@ button.provider-docs__open {
   cursor: pointer;
   font: inherit;
 }
+
+/* The frame's placeholder while a link is being signed, or when it could not
+   be. Same box, so the viewer does not jump when the document arrives. */
+.provider-docs__frame--message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  color: var(--gray-600, #475467);
+}

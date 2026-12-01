@@ -1,5 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../../../../api/devitrakApi", () => ({
+  devitrakApi: { post: vi.fn() },
+}));
+
+const { devitrakApi } = await import("../../../../api/devitrakApi");
 
 const { default: HistoryDocumentProvider } = await import("./HistoryDocumentProvider");
 
@@ -161,13 +167,15 @@ describe("HistoryDocumentProvider", () => {
  */
 describe("HistoryDocumentProvider — opening a document", () => {
   const BUCKET = "https://devitrak.documents.admin.dashboard.s3.us-east-2.amazonaws.com";
+  const STORED = `${BUCKET}/agreement.pdf`;
+  const SIGNED = `${BUCKET}/agreement.pdf?X-Amz-Signature=abc`;
   const onBucket = [
     {
       id: "b1",
       title: "Signed agreement",
       document_type: "contract",
       uploadedAt: "2026-07-02T10:00:00.000Z",
-      url: `${BUCKET}/agreement.pdf?X-Amz-Signature=abc`,
+      url: STORED,
       size: 1024,
     },
   ];
@@ -175,36 +183,54 @@ describe("HistoryDocumentProvider — opening a document", () => {
   beforeEach(() => {
     setOpen.mockClear();
     onUploadDocument.mockClear();
+    devitrakApi.post.mockReset();
   });
 
-  it("shows a bucket document in place rather than sending it to a new tab", () => {
+  it("asks the server to sign the link, and frames what it signs", async () => {
+    devitrakApi.post.mockResolvedValue({ data: { ok: true, downloadUrl: SIGNED } });
     wrap(onBucket);
     fireEvent.click(screen.getByText("Open"));
 
-    const frame = document.querySelector("iframe.provider-docs__frame");
-    expect(frame).not.toBeNull();
-    expect(frame).toHaveAttribute("src", `${BUCKET}/agreement.pdf?X-Amz-Signature=abc`);
-    expect(frame).toHaveAttribute("title", "Signed agreement");
-    // The list is behind the document, not beside it.
-    expect(screen.queryByPlaceholderText("Title or type")).toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector("iframe.provider-docs__frame")).not.toBeNull();
+    });
+    expect(devitrakApi.post).toHaveBeenCalledWith("/document/download/documentUrl", {
+      documentUrl: STORED,
+    });
+    // The stored address is never what gets framed: that is what answered
+    // AccessDenied.
+    expect(document.querySelector("iframe.provider-docs__frame")).toHaveAttribute("src", SIGNED);
   });
 
-  it("names the document it is showing, and offers the way back", () => {
+  it("says so when the server will not sign one, instead of framing a dead link", async () => {
+    devitrakApi.post.mockResolvedValue({ data: { ok: true } });
     wrap(onBucket);
     fireEvent.click(screen.getByText("Open"));
 
-    expect(screen.getByText("Signed agreement")).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByText(/could not be opened/i)).toBeTruthy();
+    });
+    expect(document.querySelector("iframe.provider-docs__frame")).toBeNull();
+  });
+
+  it("names the document it is showing, and offers the way back", async () => {
+    devitrakApi.post.mockResolvedValue({ data: { ok: true, downloadUrl: SIGNED } });
+    wrap(onBucket);
+    fireEvent.click(screen.getByText("Open"));
+    await waitFor(() => expect(screen.getByText("Signed agreement")).toBeTruthy());
+
     fireEvent.click(screen.getByText("Back to documents"));
     expect(document.querySelector("iframe.provider-docs__frame")).toBeNull();
     expect(screen.getByPlaceholderText("Title or type")).toBeTruthy();
   });
 
-  it("says what to try when the frame stays empty, because it cannot know that it did", () => {
+  it("offers the new tab on the signed link, never on the stored one", async () => {
+    devitrakApi.post.mockResolvedValue({ data: { ok: true, downloadUrl: SIGNED } });
     wrap(onBucket);
     fireEvent.click(screen.getByText("Open"));
 
-    const fallback = screen.getByText("Open in a new tab");
-    expect(fallback).toHaveAttribute("href", `${BUCKET}/agreement.pdf?X-Amz-Signature=abc`);
+    const fallback = await screen.findByText("Open in a new tab");
+    expect(fallback).toHaveAttribute("href", SIGNED);
     expect(fallback).toHaveAttribute("rel", "noopener noreferrer");
   });
 
@@ -212,5 +238,6 @@ describe("HistoryDocumentProvider — opening a document", () => {
     wrap([{ ...onBucket[0], url: "https://res.cloudinary.com/demo/raw/upload/a.pdf" }]);
     fireEvent.click(screen.getByText("Open"));
     expect(document.querySelector("iframe.provider-docs__frame")).toBeNull();
+    expect(devitrakApi.post).not.toHaveBeenCalled();
   });
 });
