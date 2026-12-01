@@ -136,6 +136,30 @@ export const enterpriseContactHref = (companyName) => {
  * the browser to the URL the server returns; anything else is refused, so a
  * wrong response cannot turn the button into an open redirect.
  */
+/**
+ * A Stripe host check, so only Stripe's own pages can drive a redirect.
+ *
+ * Two hosts, because they are two products: Checkout takes the money on
+ * `checkout.stripe.com`, and the Billing Portal -- where somebody updates a
+ * card, reads an invoice or cancels -- answers a session URL on
+ * `billing.stripe.com` (backend contract, 2026-11-06 §6.1).
+ *
+ * Compared whole and https only: a look-alike like
+ * `billing.stripe.com.evil.test` is not it.
+ */
+const isStripeHost = (url, hostname) => {
+  if (typeof url !== "string" || url === "") return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && parsed.hostname === hostname;
+  } catch {
+    return false;
+  }
+};
+
+/** Where the Billing Portal session lives. */
+export const isStripeBillingPortalUrl = (url) => isStripeHost(url, "billing.stripe.com");
+
 export const isStripeCheckoutUrl = (url) => {
   if (typeof url !== "string" || url === "") return false;
   try {

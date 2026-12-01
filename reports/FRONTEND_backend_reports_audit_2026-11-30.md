@@ -83,8 +83,17 @@ Measured: the client calls `company/subscription` and `company/subscription/chec
 **nothing else**. No reference to `portal` anywhere outside React's `createPortal` and the
 family "My Devices" portal.
 
-**Consequence:** a paying company can be charged from our dashboard and cannot manage the
-subscription from it — no card update, no invoices, no cancellation. Everything else in that
+**Consequence — corrected 2026-12-01, and the first version overstated it.** This said *a
+paying company can be charged from our dashboard and cannot manage the subscription from
+it*. Nobody can be charged from the dashboard either: **checkout lives on the same screen,
+behind the same `FEATURE_SUBSCRIPTION_PLANS` flag**, which is off in production because the
+feature is not proposed for launch (Gustavo, 2026-12-01).
+
+So the finding is not "people are stuck". It is that **the feature was one merge away from
+launching without the half that matters after the first payment** — card update, invoices,
+cancellation — and nothing in the repository would have said so. Fixed on 2026-12-01: the
+page now has a *Manage billing* button, so whenever the flag is turned on, both halves
+arrive together. Everything else in that
 contract **is** wired (checkout, the subscription read, the 403 cap notice), which is what
 makes this one look like an oversight rather than a decision.
 

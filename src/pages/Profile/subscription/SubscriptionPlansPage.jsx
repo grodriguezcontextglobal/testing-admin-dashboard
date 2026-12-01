@@ -12,6 +12,7 @@ import {
   BILLING_INTERVALS,
   currentPlanId,
   enterpriseContactHref,
+  isStripeBillingPortalUrl,
   isStripeCheckoutUrl,
   limitFromSearch,
   limitReachedMessage,
@@ -149,6 +150,38 @@ const SubscriptionPlansPage = () => {
     onError: (error) => notify("error", "We couldn't open the payment page.", userFacingError(error)),
   });
 
+  /**
+   * The Billing Portal: where a card is updated, an invoice is read, or a
+   * subscription is cancelled.
+   *
+   * The server built this on 2026-11-06 and nothing called it, so everything
+   * after the first payment -- every reason somebody opens a billing screen --
+   * had no way in from the dashboard. The route answers 409 when the company
+   * has no Stripe customer yet, which is a sentence rather than an error: it
+   * means nobody has paid, so there is nothing to manage.
+   */
+  const portal = useMutation({
+    mutationFn: async () => {
+      const response = await devitrakApi.post("/company/subscription/portal", {});
+      return response.data;
+    },
+    onSuccess: (data) => {
+      if (!isStripeBillingPortalUrl(data?.url)) {
+        notify("error", "We couldn't open the billing portal.", "Please try again or contact support.");
+        return;
+      }
+      window.location.assign(data.url);
+    },
+    onError: (error) =>
+      error?.response?.status === 409
+        ? notify(
+            "info",
+            "There is nothing to manage yet.",
+            "This company has no paid subscription, so there is no billing to open."
+          )
+        : notify("error", "We couldn't open the billing portal.", userFacingError(error)),
+  });
+
   const actionFor = (plan) => {
     if (plan.id === currentPlan) {
       return <GrayButtonComponent title="Current plan" isDisabled styles={{ width: "100%" }} />;
@@ -206,6 +239,16 @@ const SubscriptionPlansPage = () => {
             <span>{limitReachedMessage(reachedResource, subscriptionQuery.data)}</span>
           </div>
         )}
+
+        <div style={{ display: "flex", justifyContent: "flex-start" }}>
+          <GrayButtonComponent
+            title={portal.isPending ? "Opening billing…" : "Manage billing"}
+            buttonType="button"
+            isDisabled={portal.isPending}
+            func={() => portal.mutate()}
+            styles={{ width: "auto" }}
+          />
+        </div>
 
         {subscriptionQuery.isError && (
           <p style={{ margin: 0, fontSize: "14px", color: "var(--gray-600, #475467)", textAlign: "left" }}>

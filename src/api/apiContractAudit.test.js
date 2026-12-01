@@ -45,11 +45,23 @@ const KNOWN_UNMATCHED = [
   "POST /api/admin/mfa/recovery-codes",
   // Same report, §2 (admin MFA reset). Remove once a new contract carries it.
   "POST /api/admin/mfa/reset/:x",
-  // Asked of the backend on 2026-11-06 (FRONTEND_subscription_plans_update_2026-11-06.md
-  // §2–3), not built yet. Only SubscriptionPlansPage calls them, and its route is
-  // off behind FEATURE_SUBSCRIPTION_PLANS. Remove once a new contract carries them.
+  // The subscription endpoints. Asked for on 2026-11-06
+  // (FRONTEND_subscription_plans_update_2026-11-06.md §2–3) and answered the
+  // same day: BACKEND_subscription_plans_REPLY_2026-11-06.md says the server
+  // side is built, with the routes, the caps and the webhook. So the wording
+  // here was wrong -- they are not "not built yet"; what is missing is a
+  // regenerated contract, which still predates them.
+  //
+  // Only SubscriptionPlansPage calls them, and its route is off behind
+  // FEATURE_SUBSCRIPTION_PLANS, which is false in production because the
+  // feature is not proposed for launch. Remove all three once a new contract
+  // carries them.
   "GET /api/company/subscription",
   "POST /api/company/subscription/checkout",
+  // §6.1 of the same reply: the Billing Portal, wired on 2026-12-01. Same
+  // disposition as its two siblings above, in the same feature, behind the
+  // same flag -- not a new kind of exemption.
+  "POST /api/company/subscription/portal",
 ];
 
 /** Literal payloads that omit a field the handler rejects the request without. */

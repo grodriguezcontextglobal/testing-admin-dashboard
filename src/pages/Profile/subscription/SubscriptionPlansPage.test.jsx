@@ -140,4 +140,57 @@ describe("SubscriptionPlansPage", () => {
     const link = within(card("Enterprise")).getByText("Contact sales").closest("a");
     expect(link.getAttribute("href")).toMatch(/^mailto:support@devitrak\.net\?subject=Devitrak%20Enterprise%20plan%3A%20Acme%20Events/);
   });
+
+  /**
+   * Managing a subscription that already exists.
+   *
+   * The server built `POST /company/subscription/portal` on 2026-11-06 and the
+   * client called it nowhere, so everything after the first payment -- update a
+   * card, read an invoice, cancel -- had no way in from the dashboard.
+   *
+   * The portal answers a URL on `billing.stripe.com`, which is a different host
+   * from Checkout's, and 409 when the company has no Stripe customer: nobody has
+   * paid, so there is nothing to manage. That is a sentence, not an error.
+   */
+  describe("managing billing", () => {
+    it("opens the portal and follows a Stripe billing URL", async () => {
+      devitrakApi.get.mockResolvedValue({ data: {} });
+      devitrakApi.post.mockResolvedValue({
+        data: { ok: true, url: "https://billing.stripe.com/p/session/abc" },
+      });
+      renderPage();
+
+      fireEvent.click(await screen.findByText("Manage billing"));
+
+      await waitFor(() =>
+        expect(assign).toHaveBeenCalledWith("https://billing.stripe.com/p/session/abc"),
+      );
+      expect(devitrakApi.post).toHaveBeenCalledWith("/company/subscription/portal", {});
+    });
+
+    it("does not follow a URL that is not the Stripe portal", async () => {
+      devitrakApi.get.mockResolvedValue({ data: {} });
+      // Checkout's host is not the portal's, and neither is anything else.
+      devitrakApi.post.mockResolvedValue({
+        data: { ok: true, url: "https://checkout.stripe.com/c/pay/cs_1" },
+      });
+      renderPage();
+
+      fireEvent.click(await screen.findByText("Manage billing"));
+
+      await waitFor(() => expect(devitrakApi.post).toHaveBeenCalled());
+      expect(assign).not.toHaveBeenCalled();
+    });
+
+    it("says there is nothing to manage on a 409, rather than reporting a failure", async () => {
+      devitrakApi.get.mockResolvedValue({ data: {} });
+      devitrakApi.post.mockRejectedValue({ response: { status: 409, data: {} } });
+      renderPage();
+
+      fireEvent.click(await screen.findByText("Manage billing"));
+
+      expect(await screen.findByText(/nothing to manage yet/i)).toBeTruthy();
+      expect(assign).not.toHaveBeenCalled();
+    });
+  });
 });
