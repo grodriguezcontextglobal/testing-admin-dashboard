@@ -113,16 +113,23 @@ export const buildRequestPath = (baseURL = "", url = "") => {
 // as they are. See server nodeMailer/branding.js#resolveBranding.
 //
 // receiver, event, document and transaction were added on 2026-12-01, asked
-// for by the backend on 2026-10-05 and called "a one-line change" then. Their
-// reason, and it is an audit one rather than a routing one: for these routes
-// the server infers the company when the author belongs to exactly one, and
-// when the author belongs to SEVERAL the audit row is written with no company
-// at all -- after which only a platform super_user can see it in the report.
+// for by the backend on 2026-10-05 and called "a one-line change" then. The
+// reason is an audit one rather than a routing one.
 //
-// So the cost of leaving them out was not a failed request. It was an audit
-// trail (AU-2, AU-12) that silently loses the tenant on exactly the accounts
-// where tenancy is ambiguous, in a multi-tenant system, while we spent
-// November making every SQL lookup name its company.
+// Stated precisely, because our first version of this was wrong and a number
+// in a package costs more than the finding it describes: without the header
+// the audit middleware does not leave the company empty. It falls back to the
+// last company it remembers for that actor and marks the row
+// `company_source: 'last_seen'` (backend, measured 2026-12-01). So the tenant
+// on those rows was INFERRED, not absent.
+//
+// That is a weaker finding than "the row has no company", and it is still a
+// finding: a trail that guesses the tenant is not a trail that records it, and
+// it guesses exactly where tenancy is ambiguous -- an author who belongs to
+// several companies. With the header the tenant is declared, which is what
+// AU-2/AU-12 ask for.
+//
+// So the cost of leaving these out was never a failed request.
 //
 // Whole segments, never prefixes. /api/events, /api/documentation and
 // /api/transactions-report are different namespaces, and a rule that cannot
