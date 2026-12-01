@@ -80,22 +80,34 @@ export const cspReportUri = (apiOrigins) => {
   }
 };
 
-// The Reporting API group the policy's report-to names.
-const CSP_REPORT_GROUP = "csp";
 
 const TRUSTED_TYPES = ["require-trusted-types-for", "'script'"];
 
 const reportingDirectives = (reportUri) =>
-  // report-uri for browsers without the Reporting API (Firefox, older
-  // Safari); report-to for the rest, which then ignore report-uri.
-  reportUri ? [["report-uri", reportUri], ["report-to", CSP_REPORT_GROUP]] : [];
+  // report-uri alone, deliberately.
+  //
+  // This used to name report-to as well, "for browsers with the Reporting
+  // API". That is exactly the problem: a browser that sees report-to uses the
+  // Reporting API and ignores report-uri, and the Reporting API will not
+  // deliver to a cross-origin endpoint without a CORS preflight. Ours is
+  // cross-origin (admin./ops. -> db.) and that route answers OPTIONS with no
+  // Access-Control-* header at all, so every report was dropped by the browser
+  // before the server saw it: 21 days, every user, no trace on either side
+  // (measured 2026-11-30, reports/FRONTEND_csp_reports_never_arrived_2026-11-30.md).
+  //
+  // report-uri is the legacy path. The browser posts and never reads the
+  // response, so there is no preflight to fail. Deprecated, and worth it for a
+  // channel that was dead. Bring report-to back when the endpoint answers a
+  // preflight -- with a test that a report actually arrives, not a comment
+  // saying it should.
+  reportUri ? [["report-uri", reportUri]] : [];
 
 const serialize = (directives) => directives.map((parts) => parts.join(" ")).join("; ");
 
 /**
  * trustedTypes adds require-trusted-types-for 'script'. Only for a policy
  * sent as Report-Only: enforced, it would block every string-to-HTML sink.
- * reporting: false leaves out report-uri and report-to (vite preview).
+ * reporting: false leaves out report-uri (vite preview).
  */
 export const buildContentSecurityPolicy = ({ apiOrigins, trustedTypes = false, reporting = true }) => {
   const directives = [
@@ -145,9 +157,6 @@ export const buildSecurityHeaders = ({ apiOrigins, enforceCsp = false, reporting
             value: buildContentSecurityPolicy({ apiOrigins, trustedTypes: true, reporting }),
           },
         ]),
-    ...(reportUri
-      ? [{ name: "Reporting-Endpoints", value: `${CSP_REPORT_GROUP}="${reportUri}"` }]
-      : []),
   ];
 };
 
