@@ -103,13 +103,33 @@ export const buildRequestPath = (baseURL = "", url = "") => {
   return `${basePath}${url || ""}`.replace(/\/{2,}/g, "/");
 };
 
-// x-company-id → /api/staff | /api/admin | /api/company | /api/stripe | /api/nodemailer
+// x-company-id → /api/staff | /api/admin | /api/company | /api/stripe |
+//                 /api/nodemailer | /api/receiver | /api/event | /api/document |
+//                 /api/transaction
 //
 // nodemailer is here so notification emails can wear the company's own
 // branding: the server resolves Company.email_branding from this header rather
 // than from the payload, which lets all forty-odd notification call sites stay
 // as they are. See server nodeMailer/branding.js#resolveBranding.
-const COMPANY_ID_ROUTE = /\/api\/(staff|admin|company|stripe|nodemailer)(\/|$)/;
+//
+// receiver, event, document and transaction were added on 2026-12-01, asked
+// for by the backend on 2026-10-05 and called "a one-line change" then. Their
+// reason, and it is an audit one rather than a routing one: for these routes
+// the server infers the company when the author belongs to exactly one, and
+// when the author belongs to SEVERAL the audit row is written with no company
+// at all -- after which only a platform super_user can see it in the report.
+//
+// So the cost of leaving them out was not a failed request. It was an audit
+// trail (AU-2, AU-12) that silently loses the tenant on exactly the accounts
+// where tenancy is ambiguous, in a multi-tenant system, while we spent
+// November making every SQL lookup name its company.
+//
+// Whole segments, never prefixes. /api/events, /api/documentation and
+// /api/transactions-report are different namespaces, and a rule that cannot
+// tell them apart would start sending a company header to routes nobody has
+// looked at.
+const COMPANY_ID_ROUTE =
+  /\/api\/(staff|admin|company|stripe|nodemailer|receiver|event|document|transaction)(\/|$)/;
 // s-company-lq → any /api/db_* route, and /api/assistant
 //
 // The assistant is neither: it is its own namespace that resolves the company

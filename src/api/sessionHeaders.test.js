@@ -89,6 +89,52 @@ describe("buildRouteScopedHeaders", () => {
     expect(buildRouteScopedHeaders("/api/assistantship/x", values)).toEqual({});
   });
 
+  /**
+   * The four families the audit trail was losing.
+   *
+   * Asked for by the backend on 2026-10-05, in writing, and called "a one-line
+   * change in COMPANY_ID_ROUTE": `/api/receiver`, `/api/event`, `/api/document`
+   * and `/api/transaction` carried no company header at all. For those routes
+   * the server infers the company when the author belongs to exactly one — and
+   * when they belong to several, the audit row is written WITH NO COMPANY, and
+   * only a platform super_user sees it in the report.
+   *
+   * That is an AU-2/AU-12 completeness gap produced by the client, in a
+   * multi-tenant system, and it is the one direction nobody checked while we
+   * spent November making sure every SQL lookup named its company.
+   */
+  it.each([
+    "/api/receiver/receivers-pool",
+    "/api/event/event-detail",
+    "/api/document/upload",
+    "/api/transaction/create",
+  ])("attaches x-company-id on %s, so the audit row knows whose it is", (path) => {
+    const headers = buildRouteScopedHeaders(path, values);
+    expect(headers["x-company-id"]).toBe("665f0abc");
+    expect(headers).not.toHaveProperty("s-company-lq");
+  });
+
+  // The SQL side of those same names keeps its own header and gains nothing:
+  // the server translates s-company-lq for /api/db_* (backend, 2026-10-05).
+  it.each(["/api/db_event/events_information", "/api/db_item/item-out-warehouse"])(
+    "leaves %s on s-company-lq alone",
+    (path) => {
+      const headers = buildRouteScopedHeaders(path, values);
+      expect(headers["s-company-lq"]).toBe("42");
+      expect(headers).not.toHaveProperty("x-company-id");
+    },
+  );
+
+  // Whole segments, not prefixes: /api/events and /api/documentation are not
+  // these routes, and a rule that cannot tell them apart would send a company
+  // header to namespaces nobody has reviewed.
+  it.each(["/api/events/list", "/api/documentation", "/api/transactions-report"])(
+    "does not match %s, which merely starts like one of them",
+    (path) => {
+      expect(buildRouteScopedHeaders(path, values)).toEqual({});
+    },
+  );
+
   it("does not treat /api/db_company as an x-company-id (company) route", () => {
     const headers = buildRouteScopedHeaders("/api/db_company/x", values);
     expect(headers).not.toHaveProperty("x-company-id");
@@ -105,7 +151,12 @@ describe("buildRouteScopedHeaders", () => {
 
   it("adds nothing for unrelated routes", () => {
     expect(buildRouteScopedHeaders("/api/article/upload", values)).toEqual({});
-    expect(buildRouteScopedHeaders("/api/event/event-list", values)).toEqual({});
+    expect(buildRouteScopedHeaders("/api/health", values)).toEqual({});
+    // `/api/event/event-list` used to be asserted here, as an example of a
+    // route that carries nothing. That was the behaviour the backend asked us
+    // to change on 2026-10-05: it is one of the four families whose audit rows
+    // were losing the company. Moved to the case above, deliberately, so the
+    // change reads as a decision and not as a regression.
   });
 
   // Admin Console (FRONTEND_admin_console_plan_2026-11-11.md, F3): the console
