@@ -133,6 +133,37 @@ The closing evidence for `DVK-ADMIN-2026-002` once the worker is deployed: an **
 
 ---
 
+## 4b. One thing that must be closed before the first real user
+
+**Deleting a document does not delete the file.** Found 2026-12-01 while tracing why a
+supplier document would not open. The server's delete helper does not recover the object key
+from a stored URL, so the `DeleteObject` names a key that does not exist — and **S3 answers
+`204` either way**, because deleting an absent object is not an error. The record goes from
+the database, the API reports success, **and the PDF stays in the bucket.**
+
+Our side carries the end of that: `ViewDocument.jsx` shows *"Document deleted successfully"*
+on that response. The client cannot verify a storage deletion, so the sentence is ours to
+word more carefully until the helper is fixed.
+
+**Severity today: none, and that is a fact rather than a mitigation.** Gustavo, 2026-12-01:
+there are no real users and no real customer data, and the bucket can be emptied. So nothing
+is exposed and no retention period is running.
+
+**Why it is written down anyway.** A control is assessed on how the system will operate, not
+on how empty it is today, and the mechanism does not improve by itself: on the first day a
+real customer deletes a real document, the system will report a deletion that did not happen.
+**Emptying the bucket is cleanup, not a fix** — it removes today's files and leaves the
+behaviour. This belongs with go-live rather than with this month's package:
+
+- **Blocking the first real customer upload:** the server's key extraction and delete path,
+  with tests (owner: backend).
+- **Ours, cheap, any time:** stop claiming more than we can verify in the success message.
+
+This note exists because the week's lesson was exactly this shape twice over — a defect
+fixed while its record was never written, and a control whose silence looked like success.
+
+---
+
 ## 5. The pattern worth carrying into the assessment
 
 Six times in two weeks the same shape appeared, and it is the most useful thing this period produced:
