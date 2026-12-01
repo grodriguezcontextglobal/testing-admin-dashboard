@@ -3,6 +3,7 @@ import DevitrakLoading from "../../../components/animation/DevitrakLoading";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
+import { documentErrorMessage } from "./utils/documentErrors";
 import { devitrakApi } from "../../../api/devitrakApi";
 import ArrowBackIcon from "../../../components/icons/arrow-left.svg";
 import BlueButtonComponent from "../../../components/UX/buttons/BlueButton";
@@ -36,9 +37,7 @@ const ViewDocument = () => {
           setPdfUrl(pdfResponse.data.downloadUrl);
         }
       } catch (error) {
-        message.error(
-          "Error fetching document details. Please try again later."
-        );
+        message.error(documentErrorMessage(error, "open that document"));
       } finally {
         setLoading(false);
       }

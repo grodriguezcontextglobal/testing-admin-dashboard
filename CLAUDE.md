@@ -218,7 +218,7 @@ multipleCompanies/Modal.jsx
 
 | Header         | Value                  | Redux source                    | Routes                                                    |
 | -------------- | ---------------------- | ------------------------------- | --------------------------------------------------------- |
-| `x-company-id` | Mongo company ObjectId | `admin.user.companyData.id`     | `/api/staff`, `/api/admin`, `/api/company`, `/api/stripe` |
+| `x-company-id` | Mongo company ObjectId | `admin.user.companyData.id`     | `/api/staff`, `/api/admin`, `/api/company`, `/api/stripe`, `/api/nodemailer`, `/api/receiver`, `/api/event`, `/api/document`, `/api/transaction` |
 | `s-company-lq` | SQL integer company id | `admin.user.sqlInfo.company_id` | `/api/db_*`                                               |
 
 When adding a localStorage-backed session key, add it to:
