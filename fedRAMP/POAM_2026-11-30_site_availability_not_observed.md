@@ -86,6 +86,14 @@ one learned from 2026-11-23 rather than invented:
   rule as the predecessor — a single sample can be confidently wrong.
 - **Alarm the same way:** a red run plus an issue that outlives the run's retention, closing
   itself when the site answers again.
+- **It has to actually run, at the stated interval, and that has to be checked.**
+  Added 2026-12-01 from `DVK-ADMIN-2026-001` §8.6: the existing deployment check
+  declares `*/10 * * * *` and GitHub honours about **one run in sixty** — eight
+  scheduled runs in 3.4 days, one every ten hours. **A monitor's cadence is a
+  property to measure, not to declare**, and a check that runs three times a day
+  cannot answer a question whose threshold is twenty minutes. Whatever this
+  milestone builds, its closing evidence must include the observed run history, not
+  the cron line.
 - **It has to reach a person.** Added 2026-11-30, with the notification rule in
   `INCIDENT_2026-11-23_both_origins_500.md` §7.1: the alarm is delivered to the point of
   contact named there, by a route that does not require anyone to be looking at the Actions
@@ -110,7 +118,11 @@ Two facts about it, both from them:
   directions, and it belongs in this item rather than in a conversation.
 
 **Recommendation, for Gustavo to accept or refuse:** extend their worker rather than build a
-second mechanism in GitHub Actions. It already has a one-minute cadence we would not match,
+second mechanism in GitHub Actions. **Strengthened 2026-12-01**: the argument is no longer
+only that their worker already has history, a status page and a channel that reaches a
+person — it is that **GitHub Actions does not run scheduled workers on time**, measured at
+one run in sixty, while their worker is on a one-minute cron that does. Building ours in
+Actions would reproduce the defect we are trying to fix. It already has a one-minute cadence we would not match,
 history, a status page, and — the part this item keeps rediscovering — **a delivery channel
 that reaches a person.** A check of ours in Actions would need all four built, and the
 fourth is the one that failed on 11-23.
@@ -142,6 +154,20 @@ file carries `ETag` and `Last-Modified`. The question is one sentence: does open
 `FRONTEND_D3_change_management_2026-11-03.md`, step 6: **a deploy that changes `web.config`
 does not take effect until the application pools recycle.** This cost an hour of apparently
 ineffective rollbacks during the incident. It is incident corrective action A3.
+
+## 4a. Measured since this item was opened
+
+| 2026-11-30 | |
+|---|---|
+| Release `admin-20261130-212902-62c6383` published | 21:24:26 UTC |
+| Production still serving the previous build | 21:48 (24 min) |
+| Production serving it | by 22:23 (≤ 59 min) |
+| Scheduled checks in that window | **none** |
+
+Against a 20-minute alarm window and the "about five minutes" D3 describes. **Nothing
+observed it**; it is recorded because a person was watching a deployment they had just
+merged. This is the kind of event this item exists to catch, and the only reason it has a
+timeline at all is that it was caught by hand.
 
 ## 5. Interim position
 
