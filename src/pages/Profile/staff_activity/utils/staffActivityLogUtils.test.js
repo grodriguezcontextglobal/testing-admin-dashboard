@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   ACTIVITY_LOG_ACTIONS,
+  actionsFromVocabulary,
   mapLogToListItem,
   filterLogsByHierarchy,
   buildActionFilterOptions,
@@ -761,5 +762,63 @@ describe("mapLogToListItem(log) — la frase y el autor que manda el servidor", 
     });
     expect(item.staffName).toBe("maria@x.org");
     expect(item.staffEmail).toBe("maria@x.org");
+  });
+});
+
+/**
+ * The action filter stopped being a constant.
+ *
+ * `ACTIVITY_LOG_ACTIONS` listed ten verbs taken from a document older than the
+ * contract, and the server has had `GET /api/admin/activity-logs/vocabulary`
+ * for the full list since at least 2026-10-05 -- their note then said ours had
+ * already fallen short. It has fallen further: the subscription contract of
+ * 2026-11-06 writes `PLAN_CHANGE` and `PLAN_LIMIT_REACHED` to this same log,
+ * and neither can be filtered for.
+ *
+ * A filter built from a constant goes stale silently. It does not error; it
+ * just stops offering things that exist, and the person looking for a plan
+ * change concludes there was none.
+ *
+ * The shape of that response is not in the contract table, so this reads it
+ * defensively and keeps the constant as the floor: a filter that loses its
+ * options is worse than one that is short.
+ */
+describe("actionsFromVocabulary", () => {
+  it("reads a bare array of names", () => {
+    expect(actionsFromVocabulary(["LOGIN", "PLAN_CHANGE"])).toContain("PLAN_CHANGE");
+  });
+
+  it("reads the shapes a list can arrive in", () => {
+    expect(actionsFromVocabulary({ actions: ["PLAN_CHANGE"] })).toContain("PLAN_CHANGE");
+    expect(actionsFromVocabulary({ data: ["PLAN_CHANGE"] })).toContain("PLAN_CHANGE");
+    expect(actionsFromVocabulary({ ok: true, vocabulary: ["PLAN_CHANGE"] })).toContain("PLAN_CHANGE");
+    expect(actionsFromVocabulary([{ value: "PLAN_CHANGE" }])).toContain("PLAN_CHANGE");
+    expect(actionsFromVocabulary([{ action: "PLAN_CHANGE" }])).toContain("PLAN_CHANGE");
+  });
+
+  it("keeps every verb we already knew, even if the server omits one", () => {
+    // The floor. A server that answers a short list must not shrink the filter
+    // below what the client has always been able to offer.
+    const actions = actionsFromVocabulary(["PLAN_CHANGE"]);
+    for (const known of ACTIVITY_LOG_ACTIONS) expect(actions).toContain(known);
+  });
+
+  it("falls back to what we know when the answer is unusable", () => {
+    for (const answer of [undefined, null, {}, "", 42, { actions: "LOGIN" }]) {
+      expect(actionsFromVocabulary(answer)).toEqual(ACTIVITY_LOG_ACTIONS);
+    }
+  });
+
+  it("does not repeat a verb the server also sends, and keeps order stable", () => {
+    const actions = actionsFromVocabulary(["LOGIN", "LOGIN", "PLAN_CHANGE"]);
+    expect(actions.filter((a) => a === "LOGIN")).toHaveLength(1);
+    expect(actions.indexOf("LOGIN")).toBeLessThan(actions.indexOf("PLAN_CHANGE"));
+  });
+
+  it("ignores blanks and non-strings rather than offering an empty option", () => {
+    const actions = actionsFromVocabulary(["", "   ", null, 7, "PLAN_CHANGE"]);
+    expect(actions).toContain("PLAN_CHANGE");
+    expect(actions).not.toContain("");
+    expect(actions.every((a) => typeof a === "string" && a.trim() !== "")).toBe(true);
   });
 });

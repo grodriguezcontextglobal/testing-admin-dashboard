@@ -114,8 +114,50 @@ export const filterLogsByHierarchy = (logs, viewerRoleType, viewerId) => {
   });
 };
 
-export const buildActionFilterOptions = () =>
-  ACTIVITY_LOG_ACTIONS.map((action) => ({ label: action, value: action }));
+/**
+ * Every action the filter can offer, given whatever the vocabulary route
+ * answered.
+ *
+ * `ACTIVITY_LOG_ACTIONS` is ten verbs from a document older than the contract,
+ * and the server has carried the full list at
+ * `GET /api/admin/activity-logs/vocabulary` since at least 2026-10-05 -- their
+ * note then said ours had already fallen short. It has fallen further: the
+ * subscription contract of 2026-11-06 writes `PLAN_CHANGE` and
+ * `PLAN_LIMIT_REACHED` to this same log, and neither could be filtered for.
+ *
+ * A filter built from a constant goes stale silently. It does not error; it
+ * stops offering things that exist, and the person looking for a plan change
+ * concludes there was none.
+ *
+ * The response shape is not in the contract table, so this reads the shapes a
+ * list plausibly arrives in and keeps the constant as the floor: a filter that
+ * loses its options is worse than one that is short.
+ *
+ * @param {unknown} answer the vocabulary response body, or anything
+ * @returns {string[]} the known verbs first, then whatever else the server has
+ */
+export const actionsFromVocabulary = (answer) => {
+  const list = Array.isArray(answer)
+    ? answer
+    : [answer?.actions, answer?.data, answer?.vocabulary].find(Array.isArray) ?? [];
+
+  const fromServer = list
+    .map((entry) =>
+      typeof entry === "string" ? entry : entry?.value ?? entry?.action ?? entry?.name
+    )
+    .filter((value) => typeof value === "string" && value.trim() !== "")
+    .map((value) => value.trim());
+
+  // Known first, so the order people are used to does not move under them.
+  return [...new Set([...ACTIVITY_LOG_ACTIONS, ...fromServer])];
+};
+
+/**
+ * @param {string[]} [actions] what the filter should offer; the known verbs
+ *   when the vocabulary has not been read (or could not be).
+ */
+export const buildActionFilterOptions = (actions = ACTIVITY_LOG_ACTIONS) =>
+  actions.map((action) => ({ label: action, value: action }));
 
 /**
  * Same B2 hierarchy applied to the "Users" filter dropdown, so it never offers
