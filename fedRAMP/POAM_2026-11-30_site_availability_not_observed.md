@@ -117,7 +117,11 @@ Two facts about it, both from them:
   monitoring was blind to our outage exactly as ours was — the conclusion holds in both
   directions, and it belongs in this item rather than in a conversation.
 
-**Recommendation, for Gustavo to accept or refuse:** extend their worker rather than build a
+**DECIDED 2026-12-01 by Gustavo: extend their worker.** The rest of this section is kept as
+the reasoning behind that decision rather than as an open question, and §4b says what it
+leaves us owing.
+
+**The recommendation, as it was put:** extend their worker rather than build a
 second mechanism in GitHub Actions. **Strengthened 2026-12-01**: the argument is no longer
 only that their worker already has history, a status page and a channel that reaches a
 person — it is that **GitHub Actions does not run scheduled workers on time**, measured at
@@ -131,6 +135,29 @@ The argument against, stated fairly: it puts the dashboard's availability monito
 repository the dashboard does not own, and a Worker watching three origins is a single point
 whose own failure is silent. If that decides it, we build ours and the requirement above
 stands unchanged.
+
+### 4b. What the decision leaves on each side
+
+**Theirs, because the worker is their code:** how the second origin is carried — a list in
+`TARGET_ORIGIN` or a second deployment — and everything inside it. We do not design it and
+do not review it; the requirement is the list above and nothing in it names an
+implementation.
+
+**Ours, and it does not shrink:**
+
+1. **The requirement, stated once and in writing** (the list above): unconditional, both
+   origins, a server-side request, two consecutive failures before alarming, and delivery
+   that reaches a person.
+2. **The closing evidence.** This item does not close on a merge in a repository we do not
+   own. It closes on an **observed run history** showing the cadence actually honoured, plus
+   a drill whose log shows every step of the alarm path — the two things
+   `DVK-ADMIN-2026-001` §8.6 found missing when we assumed them.
+3. **A replay against 2026-11-23.** Criterion 3 asks whether this would have reported that
+   outage within 20 minutes. A worker that probes `admin.` and `ops.` every minute answers
+   yes, but the sentence has to be written with its reasoning, not asserted.
+4. **Saying what happens to our own check.** `deploy-check.yml` stays: it answers *is
+   production serving the release we published*, which the worker does not and should not.
+   What it stops carrying is the latency promise it could never keep.
 
 ### M2 — Prove this alarm fires · owner dashboard · due 2026-12-07
 
