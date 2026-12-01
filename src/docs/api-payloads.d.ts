@@ -18,12 +18,12 @@
 
 /**
  * `DELETE /api/admin/:id`
- * handler: deleteAdminUser — controller/admin.js:629
- * ruta: routes/admin.js:115
+ * handler: deleteAdminUser — controller/admin.js:974
+ * ruta: routes/admin.js:124
  * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("staff", "delete")
  * headers: user-agent
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 404, 500
+ * status: 201, 404
  */
 export interface DeleteAdminByIdParams {
   id: string;
@@ -31,11 +31,11 @@ export interface DeleteAdminByIdParams {
 
 /**
  * `GET /api/admin/:id`
- * handler: showAllUsers — controller/admin.js:821
- * ruta: routes/admin.js:103
+ * handler: showAllUsers — controller/admin.js:1191
+ * ruta: routes/admin.js:110
  * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("staff", "read")
  * NOTA: el body se usa como FILTRO Mongo en `StripeTransaction.find()`: cualquier subconjunto de los campos de `models/StripeTransaction.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201
  */
 export interface GetAdminByIdBody {
   clientSecret?: string;
@@ -51,7 +51,7 @@ export interface GetAdminByIdBody {
 /**
  * `GET /api/admin/activity-logs`
  * handler: getStaffActivityLogs — controller/staffActivityLog.js:228
- * ruta: routes/admin.js:52
+ * ruta: routes/admin.js:59
  * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("staff", "read")
  * generado por factory: createGetStaffActivityLogs
  * status: 403, 404, 500
@@ -78,7 +78,7 @@ export interface GetAdminActivityLogsQuery {
 /**
  * `POST /api/admin/activity-logs`
  * handler: registerStaffActivity — controller/staffActivityLog.js:276
- * ruta: routes/admin.js:51
+ * ruta: routes/admin.js:58
  * auth: validateJWT, checkTokenVersion
  * headers: user-agent
  * generado por factory: createRegisterStaffActivity
@@ -93,23 +93,26 @@ export interface PostAdminActivityLogsBody {
 
 /**
  * `PATCH /api/admin/admin-user/:id`
- * handler: editOtherAdminUser — controller/admin.js:587
- * ruta: routes/admin.js:112
+ * handler: editOtherAdminUser — controller/admin.js:887
+ * ruta: routes/admin.js:121
  * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("staff", "update")
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 500
+ * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
+ * status: 400, 403, 404
  */
+export interface PatchAdminAdminUserByIdBody {
+  /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
+  [key: string]: unknown;
+}
 export interface PatchAdminAdminUserByIdParams {
   id: string;
 }
 
 /**
  * `GET /api/admin/check-online-status/:email`
- * handler: checkStatus — controller/admin.js:994
- * ruta: routes/admin.js:132
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: checkStatus — controller/admin.js:1358
+ * ruta: routes/admin.js:143
+ * auth: validateJWT, checkTokenVersion
+ * status: 201
  */
 export interface GetAdminCheckOnlineStatusByEmailParams {
   email: string;
@@ -117,48 +120,46 @@ export interface GetAdminCheckOnlineStatusByEmailParams {
 
 /**
  * `POST /api/admin/invalidate-all-sessions`
- * handler: invalidateAllSessions — controller/admin.js:1208
- * ruta: routes/admin.js:44
- * auth: optionalJWT
+ * handler: invalidateAllSessions — controller/admin.js:1778
+ * ruta: routes/admin.js:51
+ * auth: validateJWT, checkTokenVersion, requireSuperUser
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 200, 500
  */
 
 /**
  * `POST /api/admin/login`
- * handler: loginUser — controller/admin.js:101
- * ruta: routes/admin.js:70
+ * handler: loginUser — controller/admin.js:144
+ * ruta: routes/admin.js:77
  * auth: validateFields
  * headers: accept-language, cf-ipcountry, timezone, user-agent, x-client-ip, x-forwarded-for, x-location, x-real-ip, x-request-id, x-request-timestamp, x-timezone
- * status: 200, 400, 403, 409, 500
+ * status: 200, 403, 409, 429, 500
  */
 export interface PostAdminLoginBody {
   email?: string;
   forceLogin?: boolean;
   mfaCode: string;
   password?: string;
-  rememberMe?: string;
+  recoveryCode: string;
 }
 
 /**
  * `POST /api/admin/logout`
- * handler: logoutUser — controller/admin.js:375
- * ruta: routes/admin.js:84
+ * handler: logoutUser — controller/admin.js:611
+ * ruta: routes/admin.js:91
  * auth: sin middleware de auth en la ruta
  * headers: x-token
- * status: 201, 401, 500
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 201, 401
  */
-export interface PostAdminLogoutBody {
-  uid?: string;
-}
 
 /**
  * `POST /api/admin/manually_logout`
- * handler: manuallyLogoutUser — controller/admin.js:426
- * ruta: routes/admin.js:87
- * auth: sin middleware de auth en la ruta
+ * handler: manuallyLogoutUser — controller/admin.js:658
+ * ruta: routes/admin.js:94
+ * auth: validateJWT, checkTokenVersion
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * status: 201
  */
 export interface PostAdminManuallyLogoutBody {
   uid?: string;
@@ -166,26 +167,49 @@ export interface PostAdminManuallyLogoutBody {
 
 /**
  * `POST /api/admin/mfa/disable`
- * handler: disableMfa — controller/admin.js:1092
- * ruta: routes/admin.js:139
- * auth: validateJWT
+ * handler: disableMfa — controller/admin.js:1463
+ * ruta: routes/admin.js:150
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 403, 500
  */
 
 /**
  * `POST /api/admin/mfa/generate`
- * handler: generateMfaSecret — controller/admin.js:1027
- * ruta: routes/admin.js:137
+ * handler: generateMfaSecret — controller/admin.js:1387
+ * ruta: routes/admin.js:148
  * auth: validateMfaEnrollment
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 404, 409, 500
  */
 
 /**
+ * `POST /api/admin/mfa/recovery-codes`
+ * handler: regenerateRecoveryCodes — controller/admin.js:1523
+ * ruta: routes/admin.js:153
+ * auth: validateJWT, checkTokenVersion
+ * status: 400, 404, 500
+ */
+export interface PostAdminMfaRecoveryCodesBody {
+  mfaCode?: string;
+}
+
+/**
+ * `POST /api/admin/mfa/reset/:id`
+ * handler: resetUserMfa — controller/admin.js:1565
+ * ruta: routes/admin.js:154
+ * auth: validateJWT, checkTokenVersion
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 403, 404, 500
+ */
+export interface PostAdminMfaResetByIdParams {
+  id: string;
+}
+
+/**
  * `POST /api/admin/mfa/verify`
- * handler: verifyMfaSetup — controller/admin.js:1061
- * ruta: routes/admin.js:138
+ * handler: verifyMfaSetup — controller/admin.js:1421
+ * ruta: routes/admin.js:149
  * auth: validateMfaEnrollment
  * status: 400, 404, 500
  */
@@ -195,9 +219,9 @@ export interface PostAdminMfaVerifyBody {
 
 /**
  * `POST /api/admin/new_admin_user`
- * handler: createAdminUser — controller/admin.js:31
- * ruta: routes/admin.js:55
- * auth: check("email", "Email must be provided").isEmail(), validateFields
+ * handler: createAdminUser — controller/admin.js:62
+ * ruta: routes/admin.js:62
+ * auth: validateJWT, checkTokenVersion, check("email", "Email must be provided").isEmail(), check("password", passwordPolicyMessage).custom(isAcceptablePassword), validateFields
  * status: 201, 400, 500
  */
 export interface PostAdminNewAdminUserBody {
@@ -211,12 +235,12 @@ export interface PostAdminNewAdminUserBody {
 
 /**
  * `PATCH /api/admin/profile/:id`
- * handler: editAdminUser — controller/admin.js:488
- * ruta: routes/admin.js:109
- * auth: validateJWT
+ * handler: editAdminUser — controller/admin.js:717
+ * ruta: routes/admin.js:118
+ * auth: validateJWT, checkTokenVersion
  * headers: user-agent
  * NOTA: cuerpo DINÁMICO: se itera el body (`Object.entries`) para armar el SQL
- * status: 403, 404, 500
+ * status: 403, 404
  */
 export interface PatchAdminProfileByIdBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -228,11 +252,11 @@ export interface PatchAdminProfileByIdParams {
 
 /**
  * `POST /api/admin/receiver-assignation`
- * handler: addReceiverToTransaction — controller/receiver.js:24
- * ruta: routes/admin.js:126
- * auth: sin middleware de auth en la ruta
+ * handler: addReceiverToTransaction — controller/receiver.js:25
+ * ruta: routes/admin.js:137
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se pasa completo a `new Receivers()`: los campos son los del esquema `models/Receivers.js`
- * status: 201, 500
+ * status: 201
  */
 export interface PostAdminReceiverAssignationBody {
   active?: boolean;
@@ -249,10 +273,10 @@ export interface PostAdminReceiverAssignationBody {
 
 /**
  * `GET /api/admin/receiver-assigned`
- * handler: checkingReceiversAssigned — controller/receiver.js:47
- * ruta: routes/admin.js:101
- * auth: validateJWT
- * status: 201, 501
+ * handler: checkingReceiversAssigned — controller/receiver.js:44
+ * ruta: routes/admin.js:108
+ * auth: validateJWT, checkTokenVersion
+ * status: 201
  */
 export interface GetAdminReceiverAssignedBody {
   paymentIntent?: string;
@@ -260,10 +284,10 @@ export interface GetAdminReceiverAssignedBody {
 
 /**
  * `PATCH /api/admin/update-password`
- * handler: updatePassword — controller/admin.js:726
- * ruta: routes/admin.js:119
+ * handler: updatePassword — controller/admin.js:1086
+ * ruta: routes/admin.js:128
  * auth: sin middleware de auth en la ruta
- * status: 201, 400, 403, 500
+ * status: 201, 400, 403
  */
 export interface PatchAdminUpdatePasswordBody {
   email?: string;
@@ -275,11 +299,11 @@ export interface PatchAdminUpdatePasswordBody {
 
 /**
  * `POST /api/admin/users`
- * handler: showAllUsers — controller/admin.js:821
- * ruta: routes/admin.js:106
- * auth: sin middleware de auth en la ruta
+ * handler: showAllUsers — controller/admin.js:1191
+ * ruta: routes/admin.js:115
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se usa como FILTRO Mongo en `StripeTransaction.find()`: cualquier subconjunto de los campos de `models/StripeTransaction.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201
  */
 export interface PostAdminUsersBody {
   clientSecret?: string;
@@ -294,8 +318,8 @@ export interface PostAdminUsersBody {
 
 /**
  * `POST /api/admin/verify-password`
- * handler: verifyPassword — controller/admin.js:884
- * ruta: routes/admin.js:123
+ * handler: verifyPassword — controller/admin.js:1247
+ * ruta: routes/admin.js:132
  * auth: validateJWT, checkTokenVersion
  * status: 200, 400, 500
  */
@@ -305,11 +329,11 @@ export interface PostAdminVerifyPasswordBody {
 
 /**
  * `POST /api/article/article-creation`
- * handler: articleSetup — controller/article.js:5
- * ruta: routes/article.js:15
- * auth: validateJWT
+ * handler: articleSetup — controller/article.js:6
+ * ruta: routes/article.js:16
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se pasa completo a `new Article()`: los campos son los del esquema `models/Article.js`
- * status: 201, 500
+ * status: 201
  */
 export interface PostArticleArticleCreationBody {
   active?: boolean;
@@ -323,9 +347,9 @@ export interface PostArticleArticleCreationBody {
 
 /**
  * `DELETE /api/article/article-delete/:id`
- * handler: deleteArticle — controller/article.js:40
- * ruta: routes/article.js:21
- * auth: sin middleware de auth en la ruta
+ * handler: deleteArticle — controller/article.js:38
+ * ruta: routes/article.js:22
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 201, 500
  */
@@ -335,9 +359,9 @@ export interface DeleteArticleArticleDeleteByIdParams {
 
 /**
  * `PATCH /api/article/article-edit/:id`
- * handler: editArticle — controller/article.js:57
- * ruta: routes/article.js:24
- * auth: sin middleware de auth en la ruta
+ * handler: editArticle — controller/article.js:55
+ * ruta: routes/article.js:25
+ * auth: validateJWT, checkTokenVersion
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 201, 500
@@ -348,9 +372,9 @@ export interface PatchArticleArticleEditByIdParams {
 
 /**
  * `GET /api/article/articles`
- * handler: displayArticles — controller/article.js:25
- * ruta: routes/article.js:18
- * auth: sin middleware de auth en la ruta
+ * handler: displayArticles — controller/article.js:23
+ * ruta: routes/article.js:19
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se usa como FILTRO Mongo en `Article.find()`: cualquier subconjunto de los campos de `models/Article.js` (`{}` trae todo)
  * status: 201, 500
  */
@@ -366,9 +390,9 @@ export interface GetArticleArticlesBody {
 
 /**
  * `GET /api/auth/:id`
- * handler: getUser — controller/auth.js:108
- * ruta: routes/auth.js:65
- * auth: optionalJWT
+ * handler: getUser — controller/auth.js:103
+ * ruta: routes/auth.js:97
+ * auth: optionalJWT, consumerTokenGate({ subject: (req) => ({ consumerId: req.params.id }), verifiedOnly: true })
  * status: 404, 500
  */
 export interface GetAuthByIdParams {
@@ -377,8 +401,8 @@ export interface GetAuthByIdParams {
 
 /**
  * `PATCH /api/auth/:id`
- * handler: editUser — controller/auth.js:208
- * ruta: routes/auth.js:60
+ * handler: editUser — controller/auth.js:221
+ * ruta: routes/auth.js:81
  * auth: optionalJWT, requireSessionFromDashboard
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
@@ -390,19 +414,37 @@ export interface PatchAuthByIdParams {
 
 /**
  * `GET /api/auth/all-consumers-based-on-all-events-per-company/:companyID`
- * handler: getAllConsumersBasedOnAllEventsPerCompany — controller/auth.js:330
- * ruta: routes/auth.js:79
+ * handler: getAllConsumersBasedOnAllEventsPerCompany — controller/auth.js:338
+ * ruta: routes/auth.js:115
  * auth: validateJWT, checkTokenVersion
- * status: 200, 500
+ * status: 200
  */
 export interface GetAuthAllConsumersBasedOnAllEventsPerCompanyByCompanyIDParams {
   companyID: string;
 }
 
 /**
+ * `POST /api/auth/consumer-login-link`
+ * handler: requestConsumerLoginLink — controller/consumerSession.js:130
+ * ruta: routes/auth.js:37
+ * auth: requireConsumerOrigin, publicInvitationRateLimit
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 200, 400, 500
+ */
+
+/**
+ * `POST /api/auth/consumer-session`
+ * handler: redeemConsumerSession — controller/consumerSession.js:170
+ * ruta: routes/auth.js:38
+ * auth: requireConsumerOrigin, publicInvitationRateLimit
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 200, 401, 404, 410, 500
+ */
+
+/**
  * `POST /api/auth/new`
  * handler: newUser — controller/auth.js:160
- * ruta: routes/auth.js:43
+ * ruta: routes/auth.js:63
  * auth: check("lastName", "Last name is mandatory").not().isEmpty(), check("email", "Email is mandatory").isEmail(), validateFields, optionalJWT, requireSessionFromDashboard
  * NOTA: el body se pasa completo a `new User()`: los campos son los del esquema `models/User.js`
  * status: 201, 400, 500
@@ -425,11 +467,11 @@ export interface PostAuthNewBody {
 
 /**
  * `GET /api/auth/user-query`
- * handler: getListOfUsers — controller/auth.js:58
- * ruta: routes/auth.js:40
+ * handler: getListOfUsers — controller/auth.js:56
+ * ruta: routes/auth.js:60
  * auth: optionalJWT
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
- * status: 200, 500
+ * status: 200
  */
 export interface GetAuthUserQueryBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -438,36 +480,36 @@ export interface GetAuthUserQueryBody {
 
 /**
  * `POST /api/auth/user-query`
- * handler: lookupUsers — controller/auth.js:55
- * ruta: routes/auth.js:34
+ * handler: lookupUsers — controller/auth.js:53
+ * ruta: routes/auth.js:48
  * auth: optionalJWT, requireSessionFromDashboard
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  */
 
 /**
  * `POST /api/auth/users`
- * handler: showAllUsers — controller/auth.js:51
- * ruta: routes/auth.js:37
+ * handler: showAllUsers — controller/auth.js:49
+ * ruta: routes/auth.js:57
  * auth: optionalJWT
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  */
 
 /**
  * `POST /api/auth`
- * handler: checkUser — controller/auth.js:131
- * ruta: routes/auth.js:76
- * auth: check("email", "Email is mandatory").isEmail()
- * status: 201, 500
+ * handler: checkUser — controller/auth.js:126
+ * ruta: routes/auth.js:112
+ * auth: validateJWT, checkTokenVersion, check("email", "Email is mandatory").isEmail()
+ * status: 201, 400, 500
  */
 export interface PostAuthBody {
-  userInfoEmailCheck?: string;
+  userInfoEmailCheck: string;
 }
 
 /**
  * `POST /api/cache_update/remove-cache`
  * handler: updateCache — middlewares/cacheUpdateDelete.js:4
- * ruta: routes/cache_route.js:10
- * auth: sin middleware de auth en la ruta
+ * ruta: routes/cache_route.js:12
+ * auth: validateJWT, checkTokenVersion
  * status: 201, 500
  */
 export interface PostCacheUpdateRemoveCacheBody {
@@ -476,9 +518,9 @@ export interface PostCacheUpdateRemoveCacheBody {
 
 /**
  * `GET /api/cash-report/cash-report`
- * handler: cashReport — controller/cashReport.js:27
- * ruta: routes/cashReport.js:14
- * auth: sin middleware de auth en la ruta
+ * handler: cashReport — controller/cashReport.js:28
+ * ruta: routes/cashReport.js:16
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se usa como FILTRO Mongo en `CashReport.find()`: cualquier subconjunto de los campos de `models/CashReport.js` (`{}` trae todo)
  * status: 201, 500
  */
@@ -496,9 +538,9 @@ export interface GetCashReportCashReportBody {
 
 /**
  * `POST /api/cash-report/cash-reports`
- * handler: cashReport — controller/cashReport.js:27
- * ruta: routes/cashReport.js:17
- * auth: sin middleware de auth en la ruta
+ * handler: cashReport — controller/cashReport.js:28
+ * ruta: routes/cashReport.js:19
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se usa como FILTRO Mongo en `CashReport.find()`: cualquier subconjunto de los campos de `models/CashReport.js` (`{}` trae todo)
  * status: 201, 500
  */
@@ -516,9 +558,9 @@ export interface PostCashReportCashReportsBody {
 
 /**
  * `POST /api/cash-report/create-cash-report`
- * handler: createReport — controller/cashReport.js:7
- * ruta: routes/cashReport.js:11
- * auth: sin middleware de auth en la ruta
+ * handler: createReport — controller/cashReport.js:8
+ * ruta: routes/cashReport.js:13
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se pasa completo a `new CashReport()`: los campos son los del esquema `models/CashReport.js`
  * status: 201, 500
  */
@@ -536,11 +578,11 @@ export interface PostCashReportCreateCashReportBody {
 
 /**
  * `POST /api/cash-report/remove-cash-report/:id`
- * handler: removeCashReportAfterRefund — controller/cashReport.js:56
- * ruta: routes/cashReport.js:20
- * auth: sin middleware de auth en la ruta
+ * handler: removeCashReportAfterRefund — controller/cashReport.js:57
+ * ruta: routes/cashReport.js:22
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201
  */
 export interface PostCashReportRemoveCashReportByIdParams {
   id: string;
@@ -548,11 +590,11 @@ export interface PostCashReportRemoveCashReportByIdParams {
 
 /**
  * `PATCH /api/cash-report/update-cash-report/:id`
- * handler: updateCashReport — controller/cashReport.js:73
- * ruta: routes/cashReport.js:23
- * auth: sin middleware de auth en la ruta
+ * handler: updateCashReport — controller/cashReport.js:70
+ * ruta: routes/cashReport.js:25
+ * auth: validateJWT, checkTokenVersion
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * status: 201
  */
 export interface PatchCashReportUpdateCashReportByIdBody {
   id?: string;
@@ -576,8 +618,8 @@ export interface PostCloudinaryUploadImageBody {
 
 /**
  * `POST /api/company/assign-location`
- * handler: assignLocationToUser — controller/company.js:250
- * ruta: routes/company.js:91
+ * handler: assignLocationToUser — controller/company.js:313
+ * ruta: routes/company.js:114
  * auth: sin middleware de auth en la ruta
  * status: 200, 404, 500
  */
@@ -589,8 +631,8 @@ export interface PostCompanyAssignLocationBody {
 
 /**
  * `POST /api/company/companies`
- * handler: getCompanyList — controller/company.js:227
- * ruta: routes/company.js:89
+ * handler: getCompanyList — controller/company.js:290
+ * ruta: routes/company.js:112
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 201, 500
@@ -598,10 +640,10 @@ export interface PostCompanyAssignLocationBody {
 
 /**
  * `POST /api/company/consulting-signatures`
- * handler: consultingSignaturesStaffMember — controller/document.js:623
- * ruta: routes/company.js:130
+ * handler: consultingSignaturesStaffMember — controller/document.js:589
+ * ruta: routes/company.js:153
  * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * status: 200
  */
 export interface PostCompanyConsultingSignaturesBody {
   company_id?: string;
@@ -613,10 +655,9 @@ export interface PostCompanyConsultingSignaturesBody {
 
 /**
  * `POST /api/company/consumer-signatures`
- * handler: getConsumerSignatures — controller/document.js:748
- * ruta: routes/company.js:133
+ * handler: getConsumerSignatures — controller/document.js:703
+ * ruta: routes/company.js:156
  * auth: optionalJWT
- * status: 500
  */
 export interface PostCompanyConsumerSignaturesBody {
   company_id?: string;
@@ -626,10 +667,10 @@ export interface PostCompanyConsumerSignaturesBody {
 
 /**
  * `POST /api/company/event-consumer-signatures`
- * handler: stampEventConsumerSignatures — controller/document.js:689
- * ruta: routes/company.js:147
+ * handler: stampEventConsumerSignatures — controller/document.js:651
+ * ruta: routes/company.js:170
  * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * status: 200
  */
 export interface PostCompanyEventConsumerSignaturesBody {
   accepted?: string;
@@ -642,9 +683,17 @@ export interface PostCompanyEventConsumerSignaturesBody {
 }
 
 /**
+ * `POST /api/company/event-staff/deactivate`
+ * handler: deactivateEventStaff — controller/eventStaffAccess.js (handler no localizado)
+ * ruta: routes/company.js:93
+ * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("event", "update")
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ */
+
+/**
  * `POST /api/company/new_provider`
- * handler: createProviderCompany — controller/providerCompany.js:3
- * ruta: routes/company.js:95
+ * handler: createProviderCompany — controller/providerCompany.js:4
+ * ruta: routes/company.js:118
  * auth: sin middleware de auth en la ruta
  * status: 201, 400, 500
  */
@@ -659,15 +708,15 @@ export interface PostCompanyNewProviderBody {
 
 /**
  * `POST /api/company/new`
- * handler: createCompany — controller/company.js:12
- * ruta: routes/company.js:79
+ * handler: createCompany — controller/company.js:15
+ * ruta: routes/company.js:87
  * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * status: 201, 400, 500
  */
 export interface PostCompanyNewBody {
   address?: Record<string, unknown>;
   company_logo?: string;
-  company_name?: string;
+  company_name: string;
   employees?: string;
   industry?: string;
   location?: Record<string, unknown>;
@@ -680,8 +729,8 @@ export interface PostCompanyNewBody {
 
 /**
  * `GET /api/company/provider-companies`
- * handler: getProviderCompanies — controller/providerCompany.js:92
- * ruta: routes/company.js:108
+ * handler: getProviderCompanies — controller/providerCompany.js:93
+ * ruta: routes/company.js:131
  * auth: sin middleware de auth en la ruta
  * status: 200, 400, 500
  */
@@ -691,8 +740,8 @@ export interface GetCompanyProviderCompaniesQuery {
 
 /**
  * `POST /api/company/provider-company/:id`
- * handler: getSpecificProviderCompany — controller/providerCompany.js:137
- * ruta: routes/company.js:153
+ * handler: getSpecificProviderCompany — controller/providerCompany.js:138
+ * ruta: routes/company.js:189
  * auth: sin middleware de auth en la ruta
  * status: 200, 400, 500
  */
@@ -703,8 +752,8 @@ export interface PostCompanyProviderCompanyByIdBody {
 
 /**
  * `POST /api/company/provider-upload-document/:id`
- * handler: uploadProviderDocument — controller/providerCompany.js:321
- * ruta: routes/company.js:101
+ * handler: uploadProviderDocument — controller/providerCompany.js:322
+ * ruta: routes/company.js:124
  * auth: upload.single("document")
  * status: 200, 400, 404, 500
  */
@@ -721,8 +770,8 @@ export interface PostCompanyProviderUploadDocumentByIdParams {
 
 /**
  * `GET /api/company/search-company`
- * handler: searchingGetCompanyInfo — controller/company.js:181
- * ruta: routes/company.js:87
+ * handler: searchingGetCompanyInfo — controller/company.js:244
+ * ruta: routes/company.js:110
  * auth: sin middleware de auth en la ruta
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
  * status: 201, 500
@@ -734,8 +783,8 @@ export interface GetCompanySearchCompanyBody {
 
 /**
  * `POST /api/company/search-company`
- * handler: searchingCompany — controller/company.js:158
- * ruta: routes/company.js:85
+ * handler: searchingCompany — controller/company.js:221
+ * ruta: routes/company.js:108
  * auth: sin middleware de auth en la ruta
  * NOTA: el body se usa como FILTRO Mongo en `Company.find()`: cualquier subconjunto de los campos de `models/Company.js` (`{}` trae todo)
  * status: 201, 500
@@ -749,6 +798,9 @@ export interface PostCompanySearchCompanyBody {
   industry?: string;
   location?: unknown[];
   main_email?: string;
+  offboardedAt?: string;
+  offboardedBy?: string;
+  offboardedReason?: string;
   owner?: string;
   phone?: string;
   roleLabels?: Record<string, unknown>;
@@ -760,11 +812,11 @@ export interface PostCompanySearchCompanyBody {
 
 /**
  * `POST /api/company/signatures-for-consumer-member`
- * handler: collectingSignaturesForConsumerMember — controller/document.js:545
- * ruta: routes/company.js:116
+ * handler: collectingSignaturesForConsumerMember — controller/document.js:515
+ * ruta: routes/company.js:139
  * auth: optionalJWT
  * headers: accept-language, cf-ipcountry, timezone, user-agent, x-client-ip, x-forwarded-for, x-location, x-real-ip, x-timezone
- * status: 200, 409, 500
+ * status: 200, 409
  */
 export interface PostCompanySignaturesForConsumerMemberBody {
   company_id?: string;
@@ -778,11 +830,11 @@ export interface PostCompanySignaturesForConsumerMemberBody {
 
 /**
  * `POST /api/company/signatures`
- * handler: collectingSignatures — controller/document.js:460
- * ruta: routes/company.js:111
+ * handler: collectingSignatures — controller/document.js:434
+ * ruta: routes/company.js:134
  * auth: sin middleware de auth en la ruta
  * headers: accept-language, cf-ipcountry, timezone, user-agent, x-client-ip, x-forwarded-for, x-location, x-real-ip, x-timezone
- * status: 200, 500
+ * status: 200
  */
 export interface PostCompanySignaturesBody {
   company_id?: string;
@@ -795,9 +847,30 @@ export interface PostCompanySignaturesBody {
 }
 
 /**
+ * `POST /api/company/subscription/checkout`
+ * handler: createCheckout — controller/companySubscription.js:138
+ * ruta: routes/company.js:100
+ * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "update")
+ * status: 200
+ */
+export interface PostCompanySubscriptionCheckoutBody {
+  interval?: string;
+  plan?: string;
+}
+
+/**
+ * `POST /api/company/subscription/portal`
+ * handler: createPortal — controller/companySubscription.js:226
+ * ruta: routes/company.js:101
+ * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "update")
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 200
+ */
+
+/**
  * `PATCH /api/company/update_provider/:id`
- * handler: updateProviderCompany — controller/providerCompany.js:193
- * ruta: routes/company.js:98
+ * handler: updateProviderCompany — controller/providerCompany.js:194
+ * ruta: routes/company.js:121
  * auth: sin middleware de auth en la ruta
  * status: 200, 400, 404, 500
  */
@@ -820,12 +893,12 @@ export interface PatchCompanyUpdateProviderByIdParams {
 
 /**
  * `PATCH /api/company/update-company/:id`
- * handler: updatingCompany — controller/company.js:115
- * ruta: routes/company.js:81
+ * handler: updatingCompany — controller/company.js:139
+ * ruta: routes/company.js:89
  * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("company", "update")
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201, 400, 403, 404
  */
 export interface PatchCompanyUpdateCompanyByIdParams {
   id: string;
@@ -833,23 +906,18 @@ export interface PatchCompanyUpdateCompanyByIdParams {
 
 /**
  * `PATCH /api/company/update-company/register-process/:id`
- * handler: updatingCompany — controller/company.js:115
- * ruta: routes/company.js:83
+ * handler: linkStripeAccountAtRegistration — controller/companyRegistrationStripe.js:102
+ * ruta: routes/company.js:106
  * auth: sin middleware de auth en la ruta
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
  */
-export interface PatchCompanyUpdateCompanyRegisterProcessByIdParams {
-  id: string;
-}
 
 /**
  * `PATCH /api/company/update-signatures`
- * handler: updateStampEventConsumerSignatures — controller/document.js:724
- * ruta: routes/company.js:150
- * auth: sin middleware de auth en la ruta
- * status: 200, 404, 500
+ * handler: updateStampEventConsumerSignatures — controller/document.js:682
+ * ruta: routes/company.js:186
+ * auth: consumerTokenGate()
+ * status: 200, 404
  */
 export interface PatchCompanyUpdateSignaturesBody {
   signatureID?: string;
@@ -858,10 +926,10 @@ export interface PatchCompanyUpdateSignaturesBody {
 
 /**
  * `POST /api/consumer/stripe/create-customer`
- * handler: stripeCustomer — controller/stripe.js:30
- * ruta: routes/consumer.js:29
+ * handler: stripeCustomer — controller/stripe.js:32
+ * ruta: routes/consumer.js:35
  * auth: optionalJWT
- * status: 201, 400
+ * status: 201
  */
 export interface PostConsumerStripeCreateCustomerBody {
   email?: string;
@@ -871,11 +939,11 @@ export interface PostConsumerStripeCreateCustomerBody {
 
 /**
  * `POST /api/consumer/stripe/find-customer`
- * handler: listAllCustomers — controller/stripe.js:763
- * ruta: routes/consumer.js:25
- * auth: optionalJWT
+ * handler: listAllCustomers — controller/stripe.js:738
+ * ruta: routes/consumer.js:26
+ * auth: optionalJWT, consumerTokenGate({ subject: (req) => ({ email: req.body?.email }) })
  * NOTA: el body se usa como FILTRO Mongo en `StripeCustomer.find()`: cualquier subconjunto de los campos de `models/StripeCustomer.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201
  */
 export interface PostConsumerStripeFindCustomerBody {
   email?: string;
@@ -886,18 +954,18 @@ export interface PostConsumerStripeFindCustomerBody {
 
 /**
  * `POST /api/consumer/users`
- * handler: showAllUsers — controller/auth.js:51
- * ruta: routes/consumer.js:33
+ * handler: showAllUsers — controller/auth.js:49
+ * ruta: routes/consumer.js:39
  * auth: optionalJWT
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  */
 
 /**
  * `DELETE /api/db_company/:id`
- * handler: deleteCompany — mysql/controllers/company.js:70
- * ruta: mysql/routes/company.js:77
- * auth: validateJWT, checkTokenVersion, authorizePermission("company", "delete")
- * status: 200, 500
+ * handler: deleteCompany — mysql/controllers/company.js:90
+ * ruta: mysql/routes/company.js:125
+ * auth: authorizePermission("company", "delete")
+ * status: 200
  */
 export interface DeleteDbCompanyByIdBody {
   company_id?: number;
@@ -905,10 +973,10 @@ export interface DeleteDbCompanyByIdBody {
 
 /**
  * `DELETE /api/db_company/categories/:category_id`
- * handler: deleteCategory — mysql/controllers/categories_groups.js:51
- * ruta: mysql/routes/company.js:216
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "delete")
- * status: 200, 400, 404, 500
+ * handler: deleteCategory — mysql/controllers/categories_groups.js:52
+ * ruta: mysql/routes/company.js:250
+ * auth: authorizePermission("inventory", "delete")
+ * status: 200, 400, 404
  */
 export interface DeleteDbCompanyCategoriesByCategoryIdBody {
   company_id: number;
@@ -919,10 +987,10 @@ export interface DeleteDbCompanyCategoriesByCategoryIdParams {
 
 /**
  * `POST /api/db_company/categories/upsert`
- * handler: upsertCategory — mysql/controllers/categories_groups.js:27
- * ruta: mysql/routes/company.js:215
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "create")
- * status: 200, 400, 500
+ * handler: upsertCategory — mysql/controllers/categories_groups.js:28
+ * ruta: mysql/routes/company.js:249
+ * auth: authorizePermission("inventory", "create")
+ * status: 200, 400
  */
 export interface PostDbCompanyCategoriesUpsertBody {
   active?: boolean;
@@ -933,10 +1001,10 @@ export interface PostDbCompanyCategoriesUpsertBody {
 
 /**
  * `POST /api/db_company/categories`
- * handler: listCompanyCategories — mysql/controllers/categories_groups.js:5
- * ruta: mysql/routes/company.js:213
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "read")
- * status: 200, 400, 500
+ * handler: listCompanyCategories — mysql/controllers/categories_groups.js:6
+ * ruta: mysql/routes/company.js:247
+ * auth: authorizePermission("inventory", "read")
+ * status: 200, 400
  */
 export interface PostDbCompanyCategoriesBody {
   company_id: number;
@@ -944,11 +1012,10 @@ export interface PostDbCompanyCategoriesBody {
 
 /**
  * `GET /api/db_company/check-company-exists`
- * handler: checkInventoryCompanyExists — mysql/controllers/item.js:1572
- * ruta: mysql/routes/company.js:98
+ * handler: checkInventoryCompanyExists — mysql/controllers/item.js:1607
+ * ruta: mysql/routes/company.js:144
  * auth: sin middleware de auth en la ruta
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
- * status: 500
  */
 export interface GetDbCompanyCheckCompanyExistsBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -957,9 +1024,9 @@ export interface GetDbCompanyCheckCompanyExistsBody {
 
 /**
  * `POST /api/db_company/check-item`
- * handler: checkingItem — mysql/controllers/item.js:1313
- * ruta: mysql/routes/company.js:207
- * auth: validateJWT, checkTokenVersion
+ * handler: checkingItem — mysql/controllers/item.js:1356
+ * ruta: mysql/routes/company.js:241
+ * auth: sin middleware de auth en la ruta
  * NOTA: rest-spread `...bodyFilters`: acepta campos extra
  * status: 201, 400, 403, 500
  */
@@ -970,19 +1037,19 @@ export interface PostDbCompanyCheckItemBody {
 
 /**
  * `POST /api/db_company/companies_information`
- * handler: consultingCompanyTable — mysql/controllers/company.js:83
- * ruta: mysql/routes/company.js:62
+ * handler: consultingCompanyTable — mysql/controllers/company.js:103
+ * ruta: mysql/routes/company.js:116
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 500
+ * status: 200
  */
 
 /**
  * `POST /api/db_company/company-inventory-grouped-full`
- * handler: getInventoryGroupedFull — mysql/controllers/categories_groups.js:159
- * ruta: mysql/routes/company.js:224
- * auth: validateJWT, checkTokenVersion
- * status: 200, 400, 500
+ * handler: getInventoryGroupedFull — mysql/controllers/categories_groups.js:160
+ * ruta: mysql/routes/company.js:258
+ * auth: sin middleware de auth en la ruta
+ * status: 200, 400
  */
 export interface PostDbCompanyCompanyInventoryGroupedFullBody {
   company_id: number;
@@ -990,11 +1057,11 @@ export interface PostDbCompanyCompanyInventoryGroupedFullBody {
 
 /**
  * `POST /api/db_company/company-inventory-pagination`
- * handler: consultingCompanyInventoryWithPagination — mysql/controllers/item.js:1978
- * ruta: mysql/routes/company.js:107
- * auth: validateJWT, checkTokenVersion
+ * handler: consultingCompanyInventoryWithPagination — mysql/controllers/item.js:1995
+ * ruta: mysql/routes/company.js:153
+ * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbCompanyCompanyInventoryPaginationQuery {
   direction?: string;
@@ -1003,10 +1070,10 @@ export interface PostDbCompanyCompanyInventoryPaginationQuery {
 
 /**
  * `POST /api/db_company/company-inventory-structure`
- * handler: retrieveItemData — mysql/controllers/item.js:2498
- * ruta: mysql/routes/company.js:121
- * auth: validateJWT, checkTokenVersion
- * status: 200, 400, 403, 500
+ * handler: retrieveItemData — mysql/controllers/item.js:2502
+ * ruta: mysql/routes/company.js:165
+ * auth: sin middleware de auth en la ruta
+ * status: 200, 400, 403
  */
 export interface PostDbCompanyCompanyInventoryStructureBody {
   company_id: number;
@@ -1014,10 +1081,10 @@ export interface PostDbCompanyCompanyInventoryStructureBody {
 
 /**
  * `POST /api/db_company/company-inventory-with-current-warehouse-status`
- * handler: retrieveCompanyInventory — mysql/controllers/item.js:2537
- * ruta: mysql/routes/company.js:124
+ * handler: retrieveCompanyInventory — mysql/controllers/item.js:2541
+ * ruta: mysql/routes/company.js:168
  * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbCompanyCompanyInventoryWithCurrentWarehouseStatusBody {
   company_id?: number;
@@ -1025,11 +1092,11 @@ export interface PostDbCompanyCompanyInventoryWithCurrentWarehouseStatusBody {
 
 /**
  * `POST /api/db_company/consulting-company`
- * handler: consultingCompany — mysql/controllers/company.js:48
- * ruta: mysql/routes/company.js:59
- * auth: sin middleware de auth en la ruta
+ * handler: consultingCompany — mysql/controllers/company.js:64
+ * ruta: mysql/routes/company.js:108
+ * auth: optionalJWT, registrationLane
  * NOTA: cuerpo DINÁMICO: se itera el body (`Object.entries`) para armar el SQL
- * status: 200, 500
+ * status: 200, 400
  */
 export interface PostDbCompanyConsultingCompanyBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -1038,10 +1105,10 @@ export interface PostDbCompanyConsultingCompanyBody {
 
 /**
  * `GET /api/db_company/current-inventory/:company_id`
- * handler: checkingInventoryCurrentState — mysql/controllers/item.js:1286
- * ruta: mysql/routes/company.js:133
- * auth: validateJWT, checkTokenVersion
- * status: 201, 403, 500
+ * handler: checkingInventoryCurrentState — mysql/controllers/item.js:1329
+ * ruta: mysql/routes/company.js:177
+ * auth: sin middleware de auth en la ruta
+ * status: 201, 403
  */
 export interface GetDbCompanyCurrentInventoryByCompanyIdParams {
   company_id: number;
@@ -1049,9 +1116,9 @@ export interface GetDbCompanyCurrentInventoryByCompanyIdParams {
 
 /**
  * `POST /api/db_company/delete-bulk-items`
- * handler: deleteBulkItems — mysql/controllers/item.js:3775
- * ruta: mysql/routes/company.js:204
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "delete")
+ * handler: deleteBulkItems — mysql/controllers/item.js:3747
+ * ruta: mysql/routes/company.js:238
+ * auth: authorizePermission("inventory", "delete")
  * headers: Idempotency-Key, idempotency-key
  * status: 200, 202, 400, 403, 500
  */
@@ -1062,10 +1129,10 @@ export interface PostDbCompanyDeleteBulkItemsBody {
 
 /**
  * `POST /api/db_company/filter-suppliers-info-items`
- * handler: filterSuppliersInfoItems — mysql/controllers/item.js:3719
- * ruta: mysql/routes/company.js:195
+ * handler: filterSuppliersInfoItems — mysql/controllers/item.js:3694
+ * ruta: mysql/routes/company.js:229
  * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbCompanyFilterSuppliersInfoItemsBody {
   company_id?: number;
@@ -1073,10 +1140,10 @@ export interface PostDbCompanyFilterSuppliersInfoItemsBody {
 
 /**
  * `POST /api/db_company/get-grouped-inventory-by-search-parameter`
- * handler: getGroupedInventoryBySearchParameter — mysql/controllers/item.js:3588
- * ruta: mysql/routes/company.js:192
+ * handler: getGroupedInventoryBySearchParameter — mysql/controllers/item.js:3566
+ * ruta: mysql/routes/company.js:226
  * auth: sin middleware de auth en la ruta
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbCompanyGetGroupedInventoryBySearchParameterBody {
   company_id: number;
@@ -1085,11 +1152,11 @@ export interface PostDbCompanyGetGroupedInventoryBySearchParameterBody {
 
 /**
  * `POST /api/db_company/get-inventory-company`
- * handler: getGroupedItemInventory — mysql/controllers/item.js:1896
- * ruta: mysql/routes/company.js:136
+ * handler: getGroupedItemInventory — mysql/controllers/item.js:1916
+ * ruta: mysql/routes/company.js:180
  * auth: sin middleware de auth en la ruta
  * NOTA: cuerpo DINÁMICO: se itera el body (`Object.entries`) para armar el SQL
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbCompanyGetInventoryCompanyBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -1098,10 +1165,10 @@ export interface PostDbCompanyGetInventoryCompanyBody {
 
 /**
  * `POST /api/db_company/get-location-item-types-hierarchy`
- * handler: getInventoryHierarchyWithTypes — mysql/controllers/item.js:3445
- * ruta: mysql/routes/company.js:184
- * auth: validateJWT, checkTokenVersion
- * status: 200, 400, 403, 500
+ * handler: getInventoryHierarchyWithTypes — mysql/controllers/item.js:3426
+ * ruta: mysql/routes/company.js:220
+ * auth: sin middleware de auth en la ruta
+ * status: 200, 400, 403
  */
 export interface PostDbCompanyGetLocationItemTypesHierarchyBody {
   company_id: number;
@@ -1109,10 +1176,10 @@ export interface PostDbCompanyGetLocationItemTypesHierarchyBody {
 
 /**
  * `DELETE /api/db_company/groups/:group_id`
- * handler: deleteGroup — mysql/controllers/categories_groups.js:125
- * ruta: mysql/routes/company.js:221
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "delete")
- * status: 200, 400, 404, 500
+ * handler: deleteGroup — mysql/controllers/categories_groups.js:126
+ * ruta: mysql/routes/company.js:255
+ * auth: authorizePermission("inventory", "delete")
+ * status: 200, 400, 404
  */
 export interface DeleteDbCompanyGroupsByGroupIdBody {
   company_id: number;
@@ -1123,10 +1190,10 @@ export interface DeleteDbCompanyGroupsByGroupIdParams {
 
 /**
  * `POST /api/db_company/groups/upsert`
- * handler: upsertGroup — mysql/controllers/categories_groups.js:101
- * ruta: mysql/routes/company.js:220
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "create")
- * status: 200, 400, 500
+ * handler: upsertGroup — mysql/controllers/categories_groups.js:102
+ * ruta: mysql/routes/company.js:254
+ * auth: authorizePermission("inventory", "create")
+ * status: 200, 400
  */
 export interface PostDbCompanyGroupsUpsertBody {
   active?: boolean;
@@ -1137,10 +1204,10 @@ export interface PostDbCompanyGroupsUpsertBody {
 
 /**
  * `POST /api/db_company/groups`
- * handler: listCompanyGroups — mysql/controllers/categories_groups.js:79
- * ruta: mysql/routes/company.js:219
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "read")
- * status: 200, 400, 500
+ * handler: listCompanyGroups — mysql/controllers/categories_groups.js:80
+ * ruta: mysql/routes/company.js:253
+ * auth: authorizePermission("inventory", "read")
+ * status: 200, 400
  */
 export interface PostDbCompanyGroupsBody {
   company_id: number;
@@ -1148,17 +1215,17 @@ export interface PostDbCompanyGroupsBody {
 
 /**
  * `POST /api/db_company/industry`
- * handler: consultingIndustryCompanyTable — mysql/controllers/company.js:95
- * ruta: mysql/routes/company.js:65
+ * handler: consultingIndustryCompanyTable — mysql/controllers/company.js:115
+ * ruta: mysql/routes/company.js:105
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 500
+ * status: 200
  */
 
 /**
  * `POST /api/db_company/insert-new-single-item`
- * handler: insertingItem — mysql/controllers/item.js:163
- * ruta: mysql/routes/company.js:130
+ * handler: insertingItem — mysql/controllers/item.js:172
+ * ruta: mysql/routes/company.js:174
  * auth: sin middleware de auth en la ruta
  * status: 201, 403
  */
@@ -1195,12 +1262,12 @@ export interface PostDbCompanyInsertNewSingleItemBody {
 
 /**
  * `POST /api/db_company/inventory-based-on-location-and-sublocation`
- * handler: consultingCompanyInventoryBasedOnLocationAndSubLocation — mysql/controllers/item.js:2087
- * ruta: mysql/routes/company.js:115
+ * handler: consultingCompanyInventoryBasedOnLocationAndSubLocation — mysql/controllers/item.js:2101
+ * ruta: mysql/routes/company.js:159
  * auth: sin middleware de auth en la ruta
  * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 400, 500
+ * status: 201, 400
  */
 export interface PostDbCompanyInventoryBasedOnLocationAndSublocationBody {
   company_id?: number;
@@ -1214,10 +1281,10 @@ export interface PostDbCompanyInventoryBasedOnLocationAndSublocationQuery {
 
 /**
  * `POST /api/db_company/inventory-based-on-submitted-parameters`
- * handler: consultingCompanyInventoryBasedOnSubmittedParameters — mysql/controllers/item.js:2451
- * ruta: mysql/routes/company.js:139
- * auth: validateJWT, checkTokenVersion
- * status: 200, 500
+ * handler: consultingCompanyInventoryBasedOnSubmittedParameters — mysql/controllers/item.js:2459
+ * ruta: mysql/routes/company.js:183
+ * auth: sin middleware de auth en la ruta
+ * status: 200
  */
 export interface PostDbCompanyInventoryBasedOnSubmittedParametersBody {
   query?: string;
@@ -1226,10 +1293,10 @@ export interface PostDbCompanyInventoryBasedOnSubmittedParametersBody {
 
 /**
  * `POST /api/db_company/inventory-query`
- * handler: runNamedInventoryQuery — mysql/controllers/item.js:2411
- * ruta: mysql/routes/company.js:149
- * auth: validateJWT, checkTokenVersion
- * status: 200, 400, 500
+ * handler: runNamedInventoryQuery — mysql/controllers/item.js:2419
+ * ruta: mysql/routes/company.js:191
+ * auth: sin middleware de auth en la ruta
+ * status: 200, 400
  */
 export interface PostDbCompanyInventoryQueryBody {
   params?: string;
@@ -1238,10 +1305,10 @@ export interface PostDbCompanyInventoryQueryBody {
 
 /**
  * `POST /api/db_company/locations`
- * handler: listCompanyLocations — mysql/controllers/location.js:620
- * ruta: mysql/routes/company.js:214
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "read")
- * status: 200, 400, 500
+ * handler: listCompanyLocations — mysql/controllers/location.js:621
+ * ruta: mysql/routes/company.js:248
+ * auth: authorizePermission("inventory", "read")
+ * status: 200, 400
  */
 export interface PostDbCompanyLocationsBody {
   company_id: number;
@@ -1249,10 +1316,10 @@ export interface PostDbCompanyLocationsBody {
 
 /**
  * `POST /api/db_company/new_company`
- * handler: insertingCompany — mysql/controllers/company.js:11
- * ruta: mysql/routes/company.js:68
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: insertingCompany — mysql/controllers/company.js:12
+ * ruta: mysql/routes/company.js:111
+ * auth: optionalJWT, registrationLane
+ * status: 201
  */
 export interface PostDbCompanyNewCompanyBody {
   city_address?: string;
@@ -1267,8 +1334,8 @@ export interface PostDbCompanyNewCompanyBody {
 
 /**
  * `POST /api/db_company/retrieve-company-inventory`
- * handler: retrieveCompanyInventoryBasedOnParams — mysql/controllers/item.js:4174
- * ruta: mysql/routes/company.js:74
+ * handler: retrieveCompanyInventoryBasedOnParams — mysql/controllers/item.js:4136
+ * ruta: mysql/routes/company.js:122
  * auth: sin middleware de auth en la ruta
  * status: 200, 400, 500
  */
@@ -1283,10 +1350,10 @@ export interface PostDbCompanyRetrieveCompanyInventoryBody {
 
 /**
  * `POST /api/db_company/retrieve-company-items-with-locations`
- * handler: retrieveCompanyInventory — mysql/controllers/item.js:2537
- * ruta: mysql/routes/company.js:210
+ * handler: retrieveCompanyInventory — mysql/controllers/item.js:2541
+ * ruta: mysql/routes/company.js:244
  * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbCompanyRetrieveCompanyItemsWithLocationsBody {
   company_id?: number;
@@ -1294,10 +1361,10 @@ export interface PostDbCompanyRetrieveCompanyItemsWithLocationsBody {
 
 /**
  * `POST /api/db_company/return-event-devices`
- * handler: returnEventDevicesToWarehouse — mysql/controllers/item.js:2246
- * ruta: mysql/routes/company.js:159
- * auth: validateJWT, checkTokenVersion
- * status: 200, 400, 404, 500
+ * handler: returnEventDevicesToWarehouse — mysql/controllers/item.js:2254
+ * ruta: mysql/routes/company.js:199
+ * auth: sin middleware de auth en la ruta
+ * status: 200, 400, 404
  */
 export interface PostDbCompanyReturnEventDevicesBody {
   category_name: string;
@@ -1308,8 +1375,8 @@ export interface PostDbCompanyReturnEventDevicesBody {
 
 /**
  * `POST /api/db_company/returning-leased-equipment`
- * handler: returningLeasedEquipmentToCompany — mysql/controllers/item.js:879
- * ruta: mysql/routes/company.js:87
+ * handler: returningLeasedEquipmentToCompany — mysql/controllers/item.js:922
+ * ruta: mysql/routes/company.js:133
  * auth: sin middleware de auth en la ruta
  * status: 200, 201, 401, 500
  */
@@ -1322,11 +1389,11 @@ export interface PostDbCompanyReturningLeasedEquipmentBody {
 
 /**
  * `GET /api/db_company/search-inventory`
- * handler: searchingGetInventoryTracking — mysql/controllers/item.js:1408
- * ruta: mysql/routes/company.js:95
+ * handler: searchingGetInventoryTracking — mysql/controllers/item.js:1447
+ * ruta: mysql/routes/company.js:141
  * auth: sin middleware de auth en la ruta
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
- * status: 201, 500
+ * status: 201
  */
 export interface GetDbCompanySearchInventoryBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -1335,10 +1402,10 @@ export interface GetDbCompanySearchInventoryBody {
 
 /**
  * `POST /api/db_company/search-inventory`
- * handler: searchingInventoryTracking — mysql/controllers/item.js:1361
- * ruta: mysql/routes/company.js:92
+ * handler: searchingInventoryTracking — mysql/controllers/item.js:1404
+ * ruta: mysql/routes/company.js:138
  * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * status: 201
  */
 export interface PostDbCompanySearchInventoryBody {
   company_id?: number;
@@ -1347,11 +1414,11 @@ export interface PostDbCompanySearchInventoryBody {
 
 /**
  * `POST /api/db_company/update_company`
- * handler: updateCompanyData — mysql/controllers/company.js:151
- * ruta: mysql/routes/company.js:71
- * auth: validateJWT, checkTokenVersion, authorizePermission("company", "update")
+ * handler: updateCompanyData — mysql/controllers/company.js:171
+ * ruta: mysql/routes/company.js:119
+ * auth: authorizePermission("company", "update")
  * NOTA: rest-spread `...updateFields`: acepta campos extra
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PostDbCompanyUpdateCompanyBody {
   company_id: number;
@@ -1359,10 +1426,10 @@ export interface PostDbCompanyUpdateCompanyBody {
 
 /**
  * `POST /api/db_company/update-all-items-in-inventory`
- * handler: updateAllItemsInInventory — mysql/controllers/item.js:2630
- * ruta: mysql/routes/company.js:167
+ * handler: updateAllItemsInInventory — mysql/controllers/item.js:2631
+ * ruta: mysql/routes/company.js:205
  * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbCompanyUpdateAllItemsInInventoryBody {
   brand?: string;
@@ -1392,10 +1459,10 @@ export interface PostDbCompanyUpdateAllItemsInInventoryBody {
 
 /**
  * `POST /api/db_company/update-content-in-container`
- * handler: updateContentInContainerItem — mysql/controllers/item.js:1665
- * ruta: mysql/routes/company.js:101
+ * handler: updateContentInContainerItem — mysql/controllers/item.js:1697
+ * ruta: mysql/routes/company.js:147
  * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * status: 201
  */
 export interface PostDbCompanyUpdateContentInContainerBody {
   container_items?: string;
@@ -1405,10 +1472,10 @@ export interface PostDbCompanyUpdateContentInContainerBody {
 
 /**
  * `POST /api/db_company/update-group-items`
- * handler: updateGroupItems — mysql/controllers/company.js:193
- * ruta: mysql/routes/company.js:89
+ * handler: updateGroupItems — mysql/controllers/company.js:217
+ * ruta: mysql/routes/company.js:135
  * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbCompanyUpdateGroupItemsBody {
   brand?: string;
@@ -1436,24 +1503,25 @@ export interface PostDbCompanyUpdateGroupItemsBody {
 
 /**
  * `POST /api/db_company/update-items-based-on-alphanumeric-serial-number`
- * handler: updateItemsBasedOnAlphanumericSerialNumber — mysql/controllers/item.js:2836
- * ruta: mysql/routes/company.js:170
- * auth: validateJWT, checkTokenVersion
+ * handler: updateItemsBasedOnAlphanumericSerialNumber — mysql/controllers/item.js:2838
+ * ruta: mysql/routes/company.js:208
+ * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedJobController
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 202, 500
+ * status: 200, 202
  */
 
 /**
  * `POST /api/db_company/update-items-based-on-serial-number`
  * handler: updateItemsBasedOnSerialNumber — mysql/controllers/item.js:2718
- * ruta: mysql/routes/company.js:178
+ * ruta: mysql/routes/company.js:214
  * auth: sin middleware de auth en la ruta
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbCompanyUpdateItemsBasedOnSerialNumberBody {
   brand?: string;
   category_name?: string;
+  company_id?: number;
   container?: Record<string, unknown>;
   containerSpotLimit?: string;
   cost?: number;
@@ -1466,30 +1534,33 @@ export interface PostDbCompanyUpdateItemsBasedOnSerialNumberBody {
   item_group?: string;
   location?: Record<string, unknown>;
   main_warehouse?: string;
+  max_serial_number: number;
+  min_serial_number: number;
   originalTemplate?: string;
   ownership?: string;
   return_date?: string;
   returnedRentedInfo?: string;
   sub_location?: Record<string, unknown>;
   supplier_info?: Record<string, unknown>;
+  update_at?: string;
   warehouse?: string;
 }
 
 /**
  * `POST /api/db_consumer_attending_event_record/consulting-consumer-event`
- * handler: consultingCustomerAttendingEventsInfo — mysql/controllers/consumerAttendingEvent.js:26
- * ruta: mysql/routes/consumerAttendingEvent.js:11
- * auth: sin middleware de auth en la ruta
+ * handler: consultingCustomerAttendingEventsInfo — mysql/controllers/consumerAttendingEvent.js:27
+ * ruta: mysql/routes/consumerAttendingEvent.js:13
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 500
+ * status: 200
  */
 
 /**
  * `POST /api/db_consumer_attending_event_record/consumer-events`
- * handler: renderAllCustomerByEvent — mysql/controllers/consumerAttendingEvent.js:51
- * ruta: mysql/routes/consumerAttendingEvent.js:14
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: renderAllCustomerByEvent — mysql/controllers/consumerAttendingEvent.js:52
+ * ruta: mysql/routes/consumerAttendingEvent.js:16
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface PostDbConsumerAttendingEventRecordConsumerEventsBody {
   event?: Record<string, unknown>;
@@ -1497,10 +1568,10 @@ export interface PostDbConsumerAttendingEventRecordConsumerEventsBody {
 
 /**
  * `POST /api/db_consumer_attending_event_record/new_consumer_event`
- * handler: insertingConsumerAttendingEvent — mysql/controllers/consumerAttendingEvent.js:6
- * ruta: mysql/routes/consumerAttendingEvent.js:17
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: insertingConsumerAttendingEvent — mysql/controllers/consumerAttendingEvent.js:7
+ * ruta: mysql/routes/consumerAttendingEvent.js:19
+ * auth: validateJWT, checkTokenVersion
+ * status: 201
  */
 export interface PostDbConsumerAttendingEventRecordNewConsumerEventBody {
   consumer_attending_id?: number;
@@ -1509,22 +1580,21 @@ export interface PostDbConsumerAttendingEventRecordNewConsumerEventBody {
 
 /**
  * `DELETE /api/db_consumer/:id`
- * handler: deleteCustomer — mysql/controllers/consumer.js:124
- * ruta: mysql/routes/consumers.js:28
+ * handler: deleteCustomer — mysql/controllers/consumer.js:138
+ * ruta: mysql/routes/consumers.js:40
  * auth: validateJWT, checkTokenVersion, authorizePermission("consumer", "delete")
  * generado por factory: createDeleteCustomer
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 
 /**
  * `POST /api/db_consumer/consulting-consumer`
- * handler: consultingConsumerInfo — mysql/controllers/consumer.js:25
- * ruta: mysql/routes/consumers.js:17
- * auth: sin middleware de auth en la ruta
+ * handler: consultingConsumerInfo — mysql/controllers/consumer.js:32
+ * ruta: mysql/routes/consumers.js:23
+ * auth: staffSession
  * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 500
+ * status: 200, 400
  */
 export interface PostDbConsumerConsultingConsumerBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -1533,19 +1603,19 @@ export interface PostDbConsumerConsultingConsumerBody {
 
 /**
  * `POST /api/db_consumer/consumers_information`
- * handler: consultingConsumerTable — mysql/controllers/consumer.js:40
- * ruta: mysql/routes/consumers.js:20
- * auth: sin middleware de auth en la ruta
+ * handler: consultingConsumerTable — mysql/controllers/consumer.js:54
+ * ruta: mysql/routes/consumers.js:26
+ * auth: staffSession
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 500
+ * status: 200
  */
 
 /**
  * `POST /api/db_consumer/new_consumer`
- * handler: insertingCustomer — mysql/controllers/consumer.js:6
- * ruta: mysql/routes/consumers.js:25
- * auth: optionalJWT, requireSessionFromDashboard
- * status: 201, 500
+ * handler: insertingCustomer — mysql/controllers/consumer.js:7
+ * ruta: mysql/routes/consumers.js:31
+ * auth: optionalJWT, requireSessionFromDashboard, consumerTokenGate({ subject: (req) => ({ email: req.body?.email }) })
+ * status: 201
  */
 export interface PostDbConsumerNewConsumerBody {
   email?: string;
@@ -1556,9 +1626,9 @@ export interface PostDbConsumerNewConsumerBody {
 
 /**
  * `DELETE /api/db_event/:id`
- * handler: deleteEvent — mysql/controllers/events.js:251
- * ruta: mysql/routes/events.js:98
- * auth: validateJWT, checkTokenVersion, authorizePermission("event", "delete")
+ * handler: deleteEvent — mysql/controllers/events.js:225
+ * ruta: mysql/routes/events.js:110
+ * auth: authorizePermission("event", "delete")
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 200, 400, 404, 409, 500
  */
@@ -1568,9 +1638,9 @@ export interface DeleteDbEventByIdParams {
 
 /**
  * `POST /api/db_event/allocate-device-container-event`
- * handler: allocateDeviceMarkedAsContainerInEvent — mysql/controllers/items_events.js:655
- * ruta: mysql/routes/events.js:198
- * auth: validateJWT, checkTokenVersion
+ * handler: allocateDeviceMarkedAsContainerInEvent — mysql/controllers/items_events.js:662
+ * ruta: mysql/routes/events.js:201
+ * auth: sin middleware de auth en la ruta
  * status: 200, 400, 404, 500
  */
 export interface PostDbEventAllocateDeviceContainerEventBody {
@@ -1585,9 +1655,9 @@ export interface PostDbEventAllocateDeviceContainerEventBody {
 
 /**
  * `POST /api/db_event/allocate-device-event`
- * handler: allocateDeviceToEvent — mysql/controllers/items_events.js:558
- * ruta: mysql/routes/events.js:190
- * auth: validateJWT, checkTokenVersion, authorizePermission("event", "update")
+ * handler: allocateDeviceToEvent — mysql/controllers/items_events.js:568
+ * ruta: mysql/routes/events.js:193
+ * auth: authorizePermission("event", "update")
  * status: 200, 400, 422
  */
 export interface PostDbEventAllocateDeviceEventBody {
@@ -1602,10 +1672,10 @@ export interface PostDbEventAllocateDeviceEventBody {
 
 /**
  * `POST /api/db_event/confirm-item-return`
- * handler: confirmItemsReturnedToStock — mysql/controllers/item.js:3987
- * ruta: mysql/routes/events.js:87
+ * handler: confirmItemsReturnedToStock — mysql/controllers/item.js:3956
+ * ruta: mysql/routes/events.js:99
  * auth: sin middleware de auth en la ruta
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbEventConfirmItemReturnBody {
   company_id: number;
@@ -1619,22 +1689,18 @@ export interface PostDbEventConfirmItemReturnBody {
 
 /**
  * `POST /api/db_event/consulting-event`
- * handler: consultingEventInformation — mysql/controllers/events.js:146
- * ruta: mysql/routes/events.js:52
+ * handler: consultingEventInformation — mysql/controllers/events.js:145
+ * ruta: mysql/routes/events.js:64
  * auth: sin middleware de auth en la ruta
- * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 400, 500
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 201
  */
-export interface PostDbEventConsultingEventBody {
-  /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
-  [key: string]: unknown;
-}
 
 /**
  * `POST /api/db_event/device-final-status-refactored`
- * handler: itemFinalStatusWhenEventIsFinishedRefactored — mysql/controllers/item.js:1226
- * ruta: mysql/routes/events.js:93
+ * handler: itemFinalStatusWhenEventIsFinishedRefactored — mysql/controllers/item.js:1269
+ * ruta: mysql/routes/events.js:105
  * auth: sin middleware de auth en la ruta
  * status: 201, 500
  */
@@ -1647,8 +1713,8 @@ export interface PostDbEventDeviceFinalStatusRefactoredBody {
 
 /**
  * `POST /api/db_event/device-final-status`
- * handler: itemFinalStatusWhenEventIsFinished — mysql/controllers/item.js:1199
- * ruta: mysql/routes/events.js:90
+ * handler: itemFinalStatusWhenEventIsFinished — mysql/controllers/item.js:1242
+ * ruta: mysql/routes/events.js:102
  * auth: sin middleware de auth en la ruta
  * status: 201, 500
  */
@@ -1662,10 +1728,10 @@ export interface PostDbEventDeviceFinalStatusBody {
 
 /**
  * `POST /api/db_event/event_device_directly`
- * handler: insertingDeviceInEventDirectly — mysql/controllers/items_events.js:280
- * ruta: mysql/routes/events.js:73
+ * handler: insertingDeviceInEventDirectly — mysql/controllers/items_events.js:281
+ * ruta: mysql/routes/events.js:85
  * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * status: 201
  */
 export interface PostDbEventEventDeviceDirectlyBody {
   event_id?: number;
@@ -1674,8 +1740,8 @@ export interface PostDbEventEventDeviceDirectlyBody {
 
 /**
  * `POST /api/db_event/event_device`
- * handler: insertingItemInEvent — mysql/controllers/items_events.js:46
- * ruta: mysql/routes/events.js:70
+ * handler: insertingItemInEvent — mysql/controllers/items_events.js:47
+ * ruta: mysql/routes/events.js:82
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
@@ -1684,8 +1750,8 @@ export interface PostDbEventEventDeviceDirectlyBody {
 
 /**
  * `POST /api/db_event/event_staff`
- * handler: insertingStaffInEvent — mysql/controllers/events.js:294
- * ruta: mysql/routes/events.js:67
+ * handler: insertingStaffInEvent — mysql/controllers/events.js:268
+ * ruta: mysql/routes/events.js:79
  * auth: sin middleware de auth en la ruta
  * status: 201
  */
@@ -1697,10 +1763,10 @@ export interface PostDbEventEventStaffBody {
 
 /**
  * `POST /api/db_event/event-count/close`
- * handler: closeEventCount — mysql/controllers/eventCount.js:242
- * ruta: mysql/routes/events.js:232
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "update")
- * status: 200, 500
+ * handler: closeEventCount — mysql/controllers/eventCount.js:243
+ * ruta: mysql/routes/events.js:230
+ * auth: authorizePermission("inventory", "update")
+ * status: 200
  */
 export interface PostDbEventEventCountCloseBody {
   company_id?: number;
@@ -1710,10 +1776,10 @@ export interface PostDbEventEventCountCloseBody {
 
 /**
  * `POST /api/db_event/event-count/reconcile`
- * handler: reconcileEventCount — mysql/controllers/eventCount.js:205
+ * handler: reconcileEventCount — mysql/controllers/eventCount.js:206
  * ruta: mysql/routes/events.js:224
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "read")
- * status: 200, 500
+ * auth: authorizePermission("inventory", "read")
+ * status: 200
  */
 export interface PostDbEventEventCountReconcileBody {
   company_id?: number;
@@ -1723,8 +1789,8 @@ export interface PostDbEventEventCountReconcileBody {
 
 /**
  * `GET /api/db_event/event-inventory/:id`
- * handler: consultingInventoryEvent — mysql/controllers/events.js:329
- * ruta: mysql/routes/events.js:101
+ * handler: consultingInventoryEvent — mysql/controllers/events.js:303
+ * ruta: mysql/routes/events.js:113
  * auth: sin middleware de auth en la ruta
  * status: 201, 500
  */
@@ -1734,11 +1800,11 @@ export interface GetDbEventEventInventoryByIdParams {
 
 /**
  * `POST /api/db_event/event-inventory/:id`
- * handler: consultingInventoryInEvent — mysql/controllers/items_events.js:413
- * ruta: mysql/routes/events.js:76
+ * handler: consultingInventoryInEvent — mysql/controllers/items_events.js:423
+ * ruta: mysql/routes/events.js:88
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbEventEventInventoryByIdParams {
   id: number;
@@ -1746,35 +1812,31 @@ export interface PostDbEventEventInventoryByIdParams {
 
 /**
  * `POST /api/db_event/events_company`
- * handler: consultingEventsPerCompany — mysql/controllers/events.js:212
- * ruta: mysql/routes/events.js:58
+ * handler: consultingEventsPerCompany — mysql/controllers/events.js:189
+ * ruta: mysql/routes/events.js:70
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201
  */
 
 /**
  * `POST /api/db_event/events_information`
- * handler: consultingEventTable — mysql/controllers/events.js:179
- * ruta: mysql/routes/events.js:55
+ * handler: consultingEventTable — mysql/controllers/events.js:167
+ * ruta: mysql/routes/events.js:67
  * auth: sin middleware de auth en la ruta
- * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 400, 500
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 201
  */
-export interface PostDbEventEventsInformationBody {
-  /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
-  [key: string]: unknown;
-}
 
 /**
  * `POST /api/db_event/inserting-items-in-event-from-container`
- * handler: insertingDeviceInEventDirectlyFromContainer — mysql/controllers/items_events.js:498
- * ruta: mysql/routes/events.js:123
- * auth: validateJWT, checkTokenVersion
+ * handler: insertingDeviceInEventDirectlyFromContainer — mysql/controllers/items_events.js:508
+ * ruta: mysql/routes/events.js:135
+ * auth: sin middleware de auth en la ruta
  * headers: Idempotency-Key, idempotency-key
  * generado por factory: createQueuedJobController
- * status: 200, 202, 500
+ * status: 200, 202
  */
 export interface PostDbEventInsertingItemsInEventFromContainerBody {
   event_id?: number;
@@ -1783,10 +1845,10 @@ export interface PostDbEventInsertingItemsInEventFromContainerBody {
 
 /**
  * `POST /api/db_event/inventory-based-on-submitted-parameters`
- * handler: consultingCompanyInventoryBasedOnSubmittedParameters — mysql/controllers/item.js:2451
- * ruta: mysql/routes/events.js:162
- * auth: validateJWT, checkTokenVersion
- * status: 200, 500
+ * handler: consultingCompanyInventoryBasedOnSubmittedParameters — mysql/controllers/item.js:2459
+ * ruta: mysql/routes/events.js:171
+ * auth: sin middleware de auth en la ruta
+ * status: 200
  */
 export interface PostDbEventInventoryBasedOnSubmittedParametersBody {
   query?: string;
@@ -1795,10 +1857,10 @@ export interface PostDbEventInventoryBasedOnSubmittedParametersBody {
 
 /**
  * `POST /api/db_event/inventory-query`
- * handler: runNamedInventoryQuery — mysql/controllers/item.js:2411
- * ruta: mysql/routes/events.js:172
- * auth: validateJWT, checkTokenVersion
- * status: 200, 400, 500
+ * handler: runNamedInventoryQuery — mysql/controllers/item.js:2419
+ * ruta: mysql/routes/events.js:179
+ * auth: sin middleware de auth en la ruta
+ * status: 200, 400
  */
 export interface PostDbEventInventoryQueryBody {
   params?: string;
@@ -1807,7 +1869,7 @@ export interface PostDbEventInventoryQueryBody {
 
 /**
  * `POST /api/db_event/lock-items-for-event`
- * handler: lockItemsForEvent — mysql/controllers/items_events.js:823
+ * handler: lockItemsForEvent — mysql/controllers/items_events.js:830
  * ruta: mysql/routes/events.js:218
  * auth: sin middleware de auth en la ruta
  * status: 201, 400, 500
@@ -1820,8 +1882,8 @@ export interface PostDbEventLockItemsForEventBody {
 
 /**
  * `POST /api/db_event/new_event`
- * handler: insertingEvent — mysql/controllers/events.js:33
- * ruta: mysql/routes/events.js:61
+ * handler: insertingEvent — mysql/controllers/events.js:36
+ * ruta: mysql/routes/events.js:73
  * auth: sin middleware de auth en la ruta
  * status: 201, 500
  */
@@ -1839,10 +1901,10 @@ export interface PostDbEventNewEventBody {
 
 /**
  * `POST /api/db_event/remove-item-inventory-event`
- * handler: deletingItemsInEventAfterDeviceInventoryIsUpdated — mysql/controllers/items_events.js:301
- * ruta: mysql/routes/events.js:104
+ * handler: deletingItemsInEventAfterDeviceInventoryIsUpdated — mysql/controllers/items_events.js:302
+ * ruta: mysql/routes/events.js:116
  * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbEventRemoveItemInventoryEventBody {
   category_name?: string;
@@ -1853,7 +1915,7 @@ export interface PostDbEventRemoveItemInventoryEventBody {
 
 /**
  * `POST /api/db_event/remove-reserved-items-for-event`
- * handler: removeReservedItemsInInventoryForEvent — mysql/controllers/items_events.js:917
+ * handler: removeReservedItemsInInventoryForEvent — mysql/controllers/items_events.js:924
  * ruta: mysql/routes/events.js:215
  * auth: sin middleware de auth en la ruta
  * status: 200, 404
@@ -1866,9 +1928,9 @@ export interface PostDbEventRemoveReservedItemsForEventBody {
 
 /**
  * `POST /api/db_event/reserve-items-for-event`
- * handler: reserveItemsInInventoryForEvent — mysql/controllers/items_events.js:875
- * ruta: mysql/routes/events.js:207
- * auth: validateJWT, authorizePermission("event", "update")
+ * handler: reserveItemsInInventoryForEvent — mysql/controllers/items_events.js:882
+ * ruta: mysql/routes/events.js:208
+ * auth: authorizePermission("event", "update")
  * status: 200, 404, 500
  */
 export interface PostDbEventReserveItemsForEventBody {
@@ -1878,11 +1940,11 @@ export interface PostDbEventReserveItemsForEventBody {
 
 /**
  * `POST /api/db_event/retrieve-item-group-location-quantity`
- * handler: getGroupedItemInventory — mysql/controllers/item.js:1896
- * ruta: mysql/routes/events.js:144
- * auth: validateJWT, authorizePermission("event", "read")
+ * handler: getGroupedItemInventory — mysql/controllers/item.js:1916
+ * ruta: mysql/routes/events.js:154
+ * auth: authorizePermission("event", "read")
  * NOTA: cuerpo DINÁMICO: se itera el body (`Object.entries`) para armar el SQL
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbEventRetrieveItemGroupLocationQuantityBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -1891,19 +1953,19 @@ export interface PostDbEventRetrieveItemGroupLocationQuantityBody {
 
 /**
  * `POST /api/db_event/retrieve-item-group-quantity-with-format`
- * handler: getGroupedItemWithFormatInventory — mysql/controllers/item.js:2152
- * ruta: mysql/routes/events.js:152
+ * handler: getGroupedItemWithFormatInventory — mysql/controllers/item.js:2163
+ * ruta: mysql/routes/events.js:161
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 500
+ * status: 200
  */
 
 /**
  * `POST /api/db_event/retrieve-item-location-quantity-full-details`
- * handler: consultItemDataFromSerialNumber — mysql/controllers/item.js:1825
- * ruta: mysql/routes/events.js:137
+ * handler: consultItemDataFromSerialNumber — mysql/controllers/item.js:1848
+ * ruta: mysql/routes/events.js:147
  * auth: sin middleware de auth en la ruta
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbEventRetrieveItemLocationQuantityFullDetailsBody {
   category_name?: string;
@@ -1918,13 +1980,13 @@ export interface PostDbEventRetrieveItemLocationQuantityFullDetailsBody {
 
 /**
  * `POST /api/db_event/retrieve-item-location-quantity`
- * handler: retrieveItemLocationQuantityForEvent — mysql/controllers/item.js:1751
- * ruta: mysql/routes/events.js:131
+ * handler: retrieveItemLocationQuantityForEvent — mysql/controllers/item.js:1777
+ * ruta: mysql/routes/events.js:141
  * auth: sin middleware de auth en la ruta
  * headers: accept-encoding
  * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbEventRetrieveItemLocationQuantityBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -1933,10 +1995,10 @@ export interface PostDbEventRetrieveItemLocationQuantityBody {
 
 /**
  * `POST /api/db_event/return-event-devices`
- * handler: returnEventDevicesToWarehouse — mysql/controllers/item.js:2246
- * ruta: mysql/routes/events.js:182
- * auth: validateJWT, checkTokenVersion
- * status: 200, 400, 404, 500
+ * handler: returnEventDevicesToWarehouse — mysql/controllers/item.js:2254
+ * ruta: mysql/routes/events.js:187
+ * auth: sin middleware de auth en la ruta
+ * status: 200, 400, 404
  */
 export interface PostDbEventReturnEventDevicesBody {
   category_name: string;
@@ -1947,8 +2009,8 @@ export interface PostDbEventReturnEventDevicesBody {
 
 /**
  * `POST /api/db_event/returning-item-refactored`
- * handler: returningItemToStockWhenEventIsFinishedRefactored — mysql/controllers/item.js:1099
- * ruta: mysql/routes/events.js:82
+ * handler: returningItemToStockWhenEventIsFinishedRefactored — mysql/controllers/item.js:1142
+ * ruta: mysql/routes/events.js:94
  * auth: sin middleware de auth en la ruta
  * status: 200, 201, 400, 500
  */
@@ -1961,8 +2023,8 @@ export interface PostDbEventReturningItemRefactoredBody {
 
 /**
  * `POST /api/db_event/returning-item`
- * handler: returningItemToStockWhenEventIsFinished — mysql/controllers/item.js:1052
- * ruta: mysql/routes/events.js:79
+ * handler: returningItemToStockWhenEventIsFinished — mysql/controllers/item.js:1095
+ * ruta: mysql/routes/events.js:91
  * auth: sin middleware de auth en la ruta
  * status: 201, 500
  */
@@ -1977,11 +2039,11 @@ export interface PostDbEventReturningItemBody {
 
 /**
  * `POST /api/db_event/update-event/:event_id`
- * handler: updateEventInfo — mysql/controllers/events.js:82
- * ruta: mysql/routes/events.js:64
+ * handler: updateEventInfo — mysql/controllers/events.js:85
+ * ruta: mysql/routes/events.js:76
  * auth: sin middleware de auth en la ruta
  * NOTA: cuerpo DINÁMICO: se itera el body (`Object.entries`) para armar el SQL
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PostDbEventUpdateEventByEventIdBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -1993,10 +2055,10 @@ export interface PostDbEventUpdateEventByEventIdParams {
 
 /**
  * `POST /api/db_event/update-item-in-table-after-being-added-to-event-from-container`
- * handler: updateItemInTableAfterBeingAddedToEventFromContainer — mysql/controllers/item.js:1695
- * ruta: mysql/routes/events.js:113
+ * handler: updateItemInTableAfterBeingAddedToEventFromContainer — mysql/controllers/item.js:1724
+ * ruta: mysql/routes/events.js:125
  * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * status: 201
  */
 export interface PostDbEventUpdateItemInTableAfterBeingAddedToEventFromContainerBody {
   refDatabase?: string;
@@ -2005,8 +2067,8 @@ export interface PostDbEventUpdateItemInTableAfterBeingAddedToEventFromContainer
 
 /**
  * `POST /api/db_event/update-status-item-based-on-event`
- * handler: updateStatusItemBasedOnEvent — mysql/controllers/events.js:364
- * ruta: mysql/routes/events.js:110
+ * handler: updateStatusItemBasedOnEvent — mysql/controllers/events.js:338
+ * ruta: mysql/routes/events.js:122
  * auth: sin middleware de auth en la ruta
  * status: 200
  */
@@ -2018,10 +2080,10 @@ export interface PostDbEventUpdateStatusItemBasedOnEventBody {
 
 /**
  * `POST /api/db_identifier/by-items`
- * handler: getIdentifiersByItems — mysql/controllers/identifier.js:311
+ * handler: getIdentifiersByItems — mysql/controllers/identifier.js:312
  * ruta: mysql/routes/identifier.js:39
  * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "read")
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbIdentifierByItemsBody {
   item_ids: number;
@@ -2029,10 +2091,10 @@ export interface PostDbIdentifierByItemsBody {
 
 /**
  * `POST /api/db_identifier/register-bulk`
- * handler: registerIdentifiersBulk — mysql/controllers/identifier.js:181
+ * handler: registerIdentifiersBulk — mysql/controllers/identifier.js:182
  * ruta: mysql/routes/identifier.js:36
  * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "update")
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbIdentifierRegisterBulkBody {
   identifiers: string;
@@ -2040,10 +2102,10 @@ export interface PostDbIdentifierRegisterBulkBody {
 
 /**
  * `POST /api/db_identifier/register`
- * handler: registerIdentifier — mysql/controllers/identifier.js:76
+ * handler: registerIdentifier — mysql/controllers/identifier.js:77
  * ruta: mysql/routes/identifier.js:33
  * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "update")
- * status: 200, 201, 400, 404, 409, 500
+ * status: 200, 201, 400, 404, 409
  */
 export interface PostDbIdentifierRegisterBody {
   id_type?: string;
@@ -2053,9 +2115,9 @@ export interface PostDbIdentifierRegisterBody {
 
 /**
  * `POST /api/db_inventory/check-item`
- * handler: checkingItem — mysql/controllers/item.js:1313
+ * handler: checkingItem — mysql/controllers/item.js:1356
  * ruta: mysql/routes/inventory.js:33
- * auth: validateJWT
+ * auth: validateJWT, checkTokenVersion
  * NOTA: rest-spread `...bodyFilters`: acepta campos extra
  * status: 201, 400, 403, 500
  */
@@ -2066,10 +2128,10 @@ export interface PostDbInventoryCheckItemBody {
 
 /**
  * `POST /api/db_inventory/check-large-data`
- * handler: checkLargeData — mysql/controllers/item.js:3157
+ * handler: checkLargeData — mysql/controllers/item.js:3148
  * ruta: mysql/routes/inventory.js:41
  * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "read")
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbInventoryCheckLargeDataBody {
   company_id: number;
@@ -2078,10 +2140,10 @@ export interface PostDbInventoryCheckLargeDataBody {
 
 /**
  * `GET /api/db_inventory/container-items/:container_item_id`
- * handler: getContainerItems — mysql/controllers/item.js:2915
+ * handler: getContainerItems — mysql/controllers/item.js:2917
  * ruta: mysql/routes/inventory.js:35
- * auth: sin middleware de auth en la ruta
- * status: 400, 404, 500
+ * auth: validateJWT, checkTokenVersion
+ * status: 400, 404
  */
 export interface GetDbInventoryContainerItemsByContainerItemIdParams {
   container_item_id: number;
@@ -2089,7 +2151,7 @@ export interface GetDbInventoryContainerItemsByContainerItemIdParams {
 
 /**
  * `POST /api/db_inventory/container-items`
- * handler: insertContainerItems — mysql/controllers/item.js:2848
+ * handler: insertContainerItems — mysql/controllers/item.js:2850
  * ruta: mysql/routes/inventory.js:31
  * auth: validateJWT, checkTokenVersion
  * status: 400, 500
@@ -2101,9 +2163,9 @@ export interface PostDbInventoryContainerItemsBody {
 
 /**
  * `DELETE /api/db_inventory/container/:container_item_id`
- * handler: deleteContainerItem — mysql/controllers/item.js:3028
+ * handler: deleteContainerItem — mysql/controllers/item.js:3027
  * ruta: mysql/routes/inventory.js:37
- * auth: sin middleware de auth en la ruta
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 400, 404, 500
  */
@@ -2113,7 +2175,7 @@ export interface DeleteDbInventoryContainerByContainerItemIdParams {
 
 /**
  * `PUT /api/db_inventory/container/:container_item_id`
- * handler: updateContainerItems — mysql/controllers/item.js:3084
+ * handler: updateContainerItems — mysql/controllers/item.js:3079
  * ruta: mysql/routes/inventory.js:39
  * auth: validateJWT, checkTokenVersion
  * status: 400, 404, 500
@@ -2127,7 +2189,7 @@ export interface PutDbInventoryContainerByContainerItemIdParams {
 
 /**
  * `POST /api/db_inventory/update-large-data`
- * handler: updateLargeData — mysql/controllers/item.js:3246
+ * handler: updateLargeData — mysql/controllers/item.js:3234
  * ruta: mysql/routes/inventory.js:55
  * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "update")
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
@@ -2137,11 +2199,11 @@ export interface PutDbInventoryContainerByContainerItemIdParams {
 
 /**
  * `POST /api/db_inventory/update-location-sub-location`
- * handler: updateSubLocation — mysql/controllers/item.js:3443
+ * handler: updateSubLocation — mysql/controllers/item.js:3424
  * ruta: mysql/routes/inventory.js:46
  * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "update")
  * generado por factory: createUpdateSubLocation
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbInventoryUpdateLocationSubLocationBody {
   currentIndex: string;
@@ -2151,10 +2213,10 @@ export interface PostDbInventoryUpdateLocationSubLocationBody {
 
 /**
  * `POST /api/db_item/:id(\\d+)`
- * handler: deleteItem — mysql/controllers/item.js:610
- * ruta: mysql/routes/item.js:148
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "delete")
- * status: 201, 400, 403, 404, 500
+ * handler: deleteItem — mysql/controllers/item.js:648
+ * ruta: mysql/routes/item.js:163
+ * auth: authorizePermission("inventory", "delete")
+ * status: 201, 400, 403, 404
  */
 export interface PostDbItemByIdDBody {
   company_id: number;
@@ -2163,26 +2225,27 @@ export interface PostDbItemByIdDBody {
 
 /**
  * `POST /api/db_item/bulk-item-alphanumeric`
- * handler: insertBulkItemAlhpanumericFormat — mysql/controllers/item.js:518
- * ruta: mysql/routes/item.js:120
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "create")
+ * handler: insertBulkItemAlhpanumericFormat — mysql/controllers/item.js:549
+ * ruta: mysql/routes/item.js:135
+ * auth: authorizePermission("inventory", "create")
  * headers: Idempotency-Key, idempotency-key
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 202, 400, 403, 404, 500
+ * status: 202, 400, 403, 404
  */
 export interface PostDbItemBulkItemAlphanumericBody {
   category_name?: string;
   company_id: number;
+  list?: unknown[];
   location?: Record<string, unknown>;
 }
 
 /**
  * `POST /api/db_item/bulk-item-from-spreadsheet`
- * handler: postInventoryImport — mysql/controllers/inventoryImport.js:48
- * ruta: mysql/routes/item.js:96
- * auth: validateJWT, checkTokenVersion
+ * handler: postInventoryImport — mysql/controllers/inventoryImport.js:49
+ * ruta: mysql/routes/item.js:109
+ * auth: sin middleware de auth en la ruta
  * headers: Idempotency-Key, idempotency-key
- * status: 202, 400, 401, 403, 500
+ * status: 202, 400, 401, 403
  */
 export interface PostDbItemBulkItemFromSpreadsheetBody {
   company?: Record<string, unknown>;
@@ -2192,9 +2255,9 @@ export interface PostDbItemBulkItemFromSpreadsheetBody {
 
 /**
  * `POST /api/db_item/bulk-item`
- * handler: insertBulkItem — mysql/controllers/item.js:433
- * ruta: mysql/routes/item.js:117
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "create")
+ * handler: insertBulkItem — mysql/controllers/item.js:453
+ * ruta: mysql/routes/item.js:132
+ * auth: authorizePermission("inventory", "create")
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * status: 201, 202, 400, 403, 404, 500
  */
@@ -2208,8 +2271,8 @@ export interface PostDbItemBulkItemBody {
 
 /**
  * `GET /api/db_item/check-company-has-inventory`
- * handler: checkingIfCompanyHasInventory — mysql/controllers/item.js:1728
- * ruta: mysql/routes/item.js:187
+ * handler: checkingIfCompanyHasInventory — mysql/controllers/item.js:1754
+ * ruta: mysql/routes/item.js:202
  * auth: sin middleware de auth en la ruta
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
  * status: 201, 500
@@ -2221,10 +2284,10 @@ export interface GetDbItemCheckCompanyHasInventoryBody {
 
 /**
  * `GET /api/db_item/check-inventory/:company_id`
- * handler: checkingInventoryCurrentState — mysql/controllers/items_events.js:357
- * ruta: mysql/routes/item.js:172
- * auth: validateJWT
- * status: 200, 403, 500
+ * handler: checkingInventoryCurrentState — mysql/controllers/items_events.js:367
+ * ruta: mysql/routes/item.js:187
+ * auth: sin middleware de auth en la ruta
+ * status: 200, 403
  */
 export interface GetDbItemCheckInventoryByCompanyIdParams {
   company_id: number;
@@ -2232,9 +2295,9 @@ export interface GetDbItemCheckInventoryByCompanyIdParams {
 
 /**
  * `POST /api/db_item/check-item`
- * handler: checkingItem — mysql/controllers/item.js:1313
- * ruta: mysql/routes/item.js:169
- * auth: validateJWT
+ * handler: checkingItem — mysql/controllers/item.js:1356
+ * ruta: mysql/routes/item.js:184
+ * auth: sin middleware de auth en la ruta
  * NOTA: rest-spread `...bodyFilters`: acepta campos extra
  * status: 201, 400, 403, 500
  */
@@ -2245,24 +2308,20 @@ export interface PostDbItemCheckItemBody {
 
 /**
  * `POST /api/db_item/consulting-item`
- * handler: consultingItem — mysql/controllers/item.js:584
- * ruta: mysql/routes/item.js:70
+ * handler: consultingItem — mysql/controllers/item.js:625
+ * ruta: mysql/routes/item.js:83
  * auth: sin middleware de auth en la ruta
- * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 400, 500
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 201
  */
-export interface PostDbItemConsultingItemBody {
-  /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
-  [key: string]: unknown;
-}
 
 /**
  * `POST /api/db_item/consulting-row-item-assigned-event`
- * handler: consultingRowInItemInvAssignedEventTable — mysql/controllers/items_events.js:438
- * ruta: mysql/routes/item.js:157
+ * handler: consultingRowInItemInvAssignedEventTable — mysql/controllers/items_events.js:448
+ * ruta: mysql/routes/item.js:172
  * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbItemConsultingRowItemAssignedEventBody {
   company_assigned_event_id?: number;
@@ -2271,12 +2330,11 @@ export interface PostDbItemConsultingRowItemAssignedEventBody {
 
 /**
  * `POST /api/db_item/current-inventory`
- * handler: consultingInventoryCurrentState — mysql/controllers/items_events.js:330
- * ruta: mysql/routes/item.js:105
+ * handler: consultingInventoryCurrentState — mysql/controllers/items_events.js:331
+ * ruta: mysql/routes/item.js:120
  * auth: sin middleware de auth en la ruta
  * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 500
+ * status: 200, 400
  */
 export interface PostDbItemCurrentInventoryBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -2285,9 +2343,9 @@ export interface PostDbItemCurrentInventoryBody {
 
 /**
  * `POST /api/db_item/delete-bulk-items-criteria`
- * handler: deleteBulkItemBasedOnCriteria — mysql/controllers/item.js:4086
- * ruta: mysql/routes/item.js:64
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "delete")
+ * handler: deleteBulkItemBasedOnCriteria — mysql/controllers/item.js:4052
+ * ruta: mysql/routes/item.js:75
+ * auth: authorizePermission("inventory", "delete")
  * status: 200, 202, 400, 403, 500
  */
 export interface PostDbItemDeleteBulkItemsCriteriaBody {
@@ -2299,9 +2357,9 @@ export interface PostDbItemDeleteBulkItemsCriteriaBody {
 
 /**
  * `POST /api/db_item/delete-bulk-items`
- * handler: deleteBulkItems — mysql/controllers/item.js:3775
- * ruta: mysql/routes/item.js:154
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "delete")
+ * handler: deleteBulkItems — mysql/controllers/item.js:3747
+ * ruta: mysql/routes/item.js:169
+ * auth: authorizePermission("inventory", "delete")
  * headers: Idempotency-Key, idempotency-key
  * status: 200, 202, 400, 403, 500
  */
@@ -2312,10 +2370,10 @@ export interface PostDbItemDeleteBulkItemsBody {
 
 /**
  * `POST /api/db_item/delete-item`
- * handler: deleteItem — mysql/controllers/item.js:610
- * ruta: mysql/routes/item.js:151
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "delete")
- * status: 201, 400, 403, 404, 500
+ * handler: deleteItem — mysql/controllers/item.js:648
+ * ruta: mysql/routes/item.js:166
+ * auth: authorizePermission("inventory", "delete")
+ * status: 201, 400, 403, 404
  */
 export interface PostDbItemDeleteItemBody {
   company_id: number;
@@ -2324,13 +2382,13 @@ export interface PostDbItemDeleteItemBody {
 
 /**
  * `POST /api/db_item/edit-item`
- * handler: updateItemInTable — mysql/controllers/item.js:752
- * ruta: mysql/routes/item.js:123
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "update")
+ * handler: updateItemInTable — mysql/controllers/item.js:798
+ * ruta: mysql/routes/item.js:138
+ * auth: authorizePermission("inventory", "update")
  * NOTA: cuerpo DINÁMICO: se itera el body (`Object.entries`) para armar el SQL
  * NOTA: hay que enviar al menos uno de estos identificadores: company_id, item_id, serial_number
  * NOTA: los campos actualizables vienen de una lista blanca en el handler (los demás se ignoran en silencio)
- * status: 201, 400, 403, 404, 500
+ * status: 201, 400, 403, 404
  */
 export interface PostDbItemEditItemBody {
   brand?: string;
@@ -2371,18 +2429,18 @@ export interface PostDbItemEditItemBody {
 
 /**
  * `PUT /api/db_item/event-items/bulk-update`
- * handler: bulkUpdateEventItemShipping — mysql/controllers/items_events.js:67
- * ruta: mysql/routes/item.js:61
- * auth: validateJWT, checkTokenVersion
+ * handler: bulkUpdateEventItemShipping — mysql/controllers/items_events.js:68
+ * ruta: mysql/routes/item.js:72
+ * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedJobController
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 202, 500
+ * status: 200, 202
  */
 
 /**
  * `POST /api/db_item/event-items/search`
- * handler: getEventItemShipping — mysql/controllers/items_events.js:136
- * ruta: mysql/routes/item.js:59
+ * handler: getEventItemShipping — mysql/controllers/items_events.js:137
+ * ruta: mysql/routes/item.js:70
  * auth: sin middleware de auth en la ruta
  * NOTA: rest-spread `...filters`: acepta campos extra
  * status: 200, 400, 500
@@ -2393,8 +2451,8 @@ export interface PostDbItemEventItemsSearchBody {
 
 /**
  * `DELETE /api/db_item/event-items`
- * handler: removeEventItemShipping — mysql/controllers/items_events.js:83
- * ruta: mysql/routes/item.js:60
+ * handler: removeEventItemShipping — mysql/controllers/items_events.js:84
+ * ruta: mysql/routes/item.js:71
  * auth: sin middleware de auth en la ruta
  * status: 200, 400, 404, 500
  */
@@ -2405,8 +2463,8 @@ export interface DeleteDbItemEventItemsBody {
 
 /**
  * `PUT /api/db_item/event-items`
- * handler: updateEventItemShipping — mysql/controllers/items_events.js:205
- * ruta: mysql/routes/item.js:58
+ * handler: updateEventItemShipping — mysql/controllers/items_events.js:206
+ * ruta: mysql/routes/item.js:69
  * auth: sin middleware de auth en la ruta
  * status: 200, 400, 500
  */
@@ -2419,8 +2477,8 @@ export interface PutDbItemEventItemsBody {
 
 /**
  * `GET /api/db_item/fragment-data`
- * handler: fragmentData — mysql/controllers/item.js:1455
- * ruta: mysql/routes/item.js:175
+ * handler: fragmentData — mysql/controllers/item.js:1490
+ * ruta: mysql/routes/item.js:190
  * auth: sin middleware de auth en la ruta
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
  * status: 201
@@ -2432,11 +2490,11 @@ export interface GetDbItemFragmentDataBody {
 
 /**
  * `POST /api/db_item/get-inventory-company`
- * handler: getGroupedItemInventory — mysql/controllers/item.js:1896
- * ruta: mysql/routes/item.js:240
+ * handler: getGroupedItemInventory — mysql/controllers/item.js:1916
+ * ruta: mysql/routes/item.js:249
  * auth: sin middleware de auth en la ruta
  * NOTA: cuerpo DINÁMICO: se itera el body (`Object.entries`) para armar el SQL
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbItemGetInventoryCompanyBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -2445,11 +2503,11 @@ export interface PostDbItemGetInventoryCompanyBody {
 
 /**
  * `POST /api/db_item/inventory_event/:id`
- * handler: consultingInventoryInEvent — mysql/controllers/items_events.js:413
- * ruta: mysql/routes/item.js:108
+ * handler: consultingInventoryInEvent — mysql/controllers/items_events.js:423
+ * ruta: mysql/routes/item.js:123
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 500
+ * status: 200
  */
 export interface PostDbItemInventoryEventByIdParams {
   id: number;
@@ -2457,12 +2515,12 @@ export interface PostDbItemInventoryEventByIdParams {
 
 /**
  * `POST /api/db_item/inventory-based-on-location-and-sublocation`
- * handler: consultingCompanyInventoryBasedOnLocationAndSubLocation — mysql/controllers/item.js:2087
- * ruta: mysql/routes/item.js:202
+ * handler: consultingCompanyInventoryBasedOnLocationAndSubLocation — mysql/controllers/item.js:2101
+ * ruta: mysql/routes/item.js:217
  * auth: sin middleware de auth en la ruta
  * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 400, 500
+ * status: 201, 400
  */
 export interface PostDbItemInventoryBasedOnLocationAndSublocationBody {
   company_id?: number;
@@ -2476,10 +2534,10 @@ export interface PostDbItemInventoryBasedOnLocationAndSublocationQuery {
 
 /**
  * `POST /api/db_item/inventory-based-on-submitted-parameters`
- * handler: consultingCompanyInventoryBasedOnSubmittedParameters — mysql/controllers/item.js:2451
- * ruta: mysql/routes/item.js:212
- * auth: validateJWT, checkTokenVersion
- * status: 200, 500
+ * handler: consultingCompanyInventoryBasedOnSubmittedParameters — mysql/controllers/item.js:2459
+ * ruta: mysql/routes/item.js:227
+ * auth: sin middleware de auth en la ruta
+ * status: 200
  */
 export interface PostDbItemInventoryBasedOnSubmittedParametersBody {
   query?: string;
@@ -2488,11 +2546,11 @@ export interface PostDbItemInventoryBasedOnSubmittedParametersBody {
 
 /**
  * `POST /api/db_item/inventory-export`
- * handler: postInventoryExport — mysql/controllers/inventoryExport.js:36
- * ruta: mysql/routes/item.js:90
- * auth: validateJWT, checkTokenVersion
+ * handler: postInventoryExport — mysql/controllers/inventoryExport.js:37
+ * ruta: mysql/routes/item.js:103
+ * auth: sin middleware de auth en la ruta
  * headers: Idempotency-Key, idempotency-key
- * status: 202, 400, 401, 500
+ * status: 202, 401
  */
 export interface PostDbItemInventoryExportBody {
   company_id?: number;
@@ -2504,9 +2562,9 @@ export interface PostDbItemInventoryExportBody {
 
 /**
  * `POST /api/db_item/inventory-facets`
- * handler: getInventoryFacets — mysql/controllers/inventoryPage.js:132
- * ruta: mysql/routes/item.js:83
- * auth: validateJWT, checkTokenVersion
+ * handler: getInventoryFacets — mysql/controllers/inventoryPage.js:136
+ * ruta: mysql/routes/item.js:96
+ * auth: sin middleware de auth en la ruta
  * status: 200
  */
 export interface PostDbItemInventoryFacetsBody {
@@ -2518,9 +2576,9 @@ export interface PostDbItemInventoryFacetsBody {
 
 /**
  * `POST /api/db_item/inventory-page`
- * handler: getInventoryPage — mysql/controllers/inventoryPage.js:96
- * ruta: mysql/routes/item.js:82
- * auth: validateJWT, checkTokenVersion
+ * handler: getInventoryPage — mysql/controllers/inventoryPage.js:100
+ * ruta: mysql/routes/item.js:95
+ * auth: sin middleware de auth en la ruta
  * status: 200
  */
 export interface PostDbItemInventoryPageBody {
@@ -2535,11 +2593,11 @@ export interface PostDbItemInventoryPageBody {
 
 /**
  * `POST /api/db_item/inventory-pagination`
- * handler: consultingCompanyInventoryWithPagination — mysql/controllers/item.js:1978
- * ruta: mysql/routes/item.js:199
- * auth: validateJWT, checkTokenVersion
+ * handler: consultingCompanyInventoryWithPagination — mysql/controllers/item.js:1995
+ * ruta: mysql/routes/item.js:214
+ * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbItemInventoryPaginationQuery {
   direction?: string;
@@ -2548,10 +2606,10 @@ export interface PostDbItemInventoryPaginationQuery {
 
 /**
  * `POST /api/db_item/inventory-query`
- * handler: runNamedInventoryQuery — mysql/controllers/item.js:2411
- * ruta: mysql/routes/item.js:222
- * auth: validateJWT, checkTokenVersion
- * status: 200, 400, 500
+ * handler: runNamedInventoryQuery — mysql/controllers/item.js:2419
+ * ruta: mysql/routes/item.js:235
+ * auth: sin middleware de auth en la ruta
+ * status: 200, 400
  */
 export interface PostDbItemInventoryQueryBody {
   params?: string;
@@ -2560,9 +2618,9 @@ export interface PostDbItemInventoryQueryBody {
 
 /**
  * `POST /api/db_item/item-out-warehouse`
- * handler: updateItemInWarehouseAfterBeingAddedToEvent — mysql/controllers/item.js:937
- * ruta: mysql/routes/item.js:130
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "update")
+ * handler: updateItemInWarehouseAfterBeingAddedToEvent — mysql/controllers/item.js:980
+ * ruta: mysql/routes/item.js:145
+ * auth: authorizePermission("inventory", "update")
  * status: 201, 400, 403, 404, 500
  */
 export interface PostDbItemItemOutWarehouseBody {
@@ -2576,17 +2634,17 @@ export interface PostDbItemItemOutWarehouseBody {
 
 /**
  * `POST /api/db_item/items_information`
- * handler: consultingItemTable — mysql/controllers/item.js:669
- * ruta: mysql/routes/item.js:102
- * auth: validateJWT, checkTokenVersion
+ * handler: consultingItemTable — mysql/controllers/item.js:704
+ * ruta: mysql/routes/item.js:115
+ * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201
  */
 
 /**
  * `GET /api/db_item/location-count`
- * handler: gettingDataFromLocationOption — mysql/controllers/item.js:1520
- * ruta: mysql/routes/item.js:178
+ * handler: gettingDataFromLocationOption — mysql/controllers/item.js:1555
+ * ruta: mysql/routes/item.js:193
  * auth: sin middleware de auth en la ruta
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
  * status: 201
@@ -2598,9 +2656,9 @@ export interface GetDbItemLocationCountBody {
 
 /**
  * `POST /api/db_item/new_item`
- * handler: insertingItem — mysql/controllers/item.js:163
- * ruta: mysql/routes/item.js:114
- * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "create")
+ * handler: insertingItem — mysql/controllers/item.js:172
+ * ruta: mysql/routes/item.js:129
+ * auth: authorizePermission("inventory", "create")
  * status: 201, 403
  */
 export interface PostDbItemNewItemBody {
@@ -2636,10 +2694,10 @@ export interface PostDbItemNewItemBody {
 
 /**
  * `POST /api/db_item/retrieve-item-data`
- * handler: retrieveItemData — mysql/controllers/item.js:2498
- * ruta: mysql/routes/item.js:242
- * auth: validateJWT
- * status: 200, 400, 403, 500
+ * handler: retrieveItemData — mysql/controllers/item.js:2502
+ * ruta: mysql/routes/item.js:251
+ * auth: sin middleware de auth en la ruta
+ * status: 200, 400, 403
  */
 export interface PostDbItemRetrieveItemDataBody {
   company_id: number;
@@ -2647,13 +2705,13 @@ export interface PostDbItemRetrieveItemDataBody {
 
 /**
  * `POST /api/db_item/retrieve-item-location-quantity`
- * handler: retrieveItemLocationQuantityForEvent — mysql/controllers/item.js:1751
- * ruta: mysql/routes/item.js:190
+ * handler: retrieveItemLocationQuantityForEvent — mysql/controllers/item.js:1777
+ * ruta: mysql/routes/item.js:205
  * auth: sin middleware de auth en la ruta
  * headers: accept-encoding
  * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbItemRetrieveItemLocationQuantityBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -2662,10 +2720,10 @@ export interface PostDbItemRetrieveItemLocationQuantityBody {
 
 /**
  * `POST /api/db_item/return-event-devices`
- * handler: returnEventDevicesToWarehouse — mysql/controllers/item.js:2246
- * ruta: mysql/routes/item.js:232
- * auth: validateJWT, checkTokenVersion
- * status: 200, 400, 404, 500
+ * handler: returnEventDevicesToWarehouse — mysql/controllers/item.js:2254
+ * ruta: mysql/routes/item.js:243
+ * auth: sin middleware de auth en la ruta
+ * status: 200, 400, 404
  */
 export interface PostDbItemReturnEventDevicesBody {
   category_name: string;
@@ -2676,8 +2734,8 @@ export interface PostDbItemReturnEventDevicesBody {
 
 /**
  * `POST /api/db_item/returning-item-refactored`
- * handler: returningItemToStockWhenEventIsFinishedRefactored — mysql/controllers/item.js:1099
- * ruta: mysql/routes/item.js:181
+ * handler: returningItemToStockWhenEventIsFinishedRefactored — mysql/controllers/item.js:1142
+ * ruta: mysql/routes/item.js:196
  * auth: sin middleware de auth en la ruta
  * status: 200, 201, 400, 500
  */
@@ -2690,11 +2748,11 @@ export interface PostDbItemReturningItemRefactoredBody {
 
 /**
  * `GET /api/db_item/search-inventory`
- * handler: searchingGetInventoryTracking — mysql/controllers/item.js:1408
- * ruta: mysql/routes/item.js:166
+ * handler: searchingGetInventoryTracking — mysql/controllers/item.js:1447
+ * ruta: mysql/routes/item.js:181
  * auth: sin middleware de auth en la ruta
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
- * status: 201, 500
+ * status: 201
  */
 export interface GetDbItemSearchInventoryBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -2703,10 +2761,10 @@ export interface GetDbItemSearchInventoryBody {
 
 /**
  * `POST /api/db_item/search-inventory`
- * handler: searchingInventoryTracking — mysql/controllers/item.js:1361
- * ruta: mysql/routes/item.js:163
+ * handler: searchingInventoryTracking — mysql/controllers/item.js:1404
+ * ruta: mysql/routes/item.js:178
  * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * status: 201
  */
 export interface PostDbItemSearchInventoryBody {
   company_id?: number;
@@ -2715,9 +2773,9 @@ export interface PostDbItemSearchInventoryBody {
 
 /**
  * `GET /api/db_item/serial-suggest`
- * handler: suggestSerials — mysql/controllers/inventoryPage.js:176
- * ruta: mysql/routes/item.js:84
- * auth: validateJWT, checkTokenVersion
+ * handler: suggestSerials — mysql/controllers/inventoryPage.js:180
+ * ruta: mysql/routes/item.js:97
+ * auth: sin middleware de auth en la ruta
  * status: 200
  */
 export interface GetDbItemSerialSuggestQuery {
@@ -2728,8 +2786,8 @@ export interface GetDbItemSerialSuggestQuery {
 
 /**
  * `POST /api/db_item/tracking_item/:id`
- * handler: consultingInventoryTracking — mysql/controllers/item.js:1259
- * ruta: mysql/routes/item.js:111
+ * handler: consultingInventoryTracking — mysql/controllers/item.js:1302
+ * ruta: mysql/routes/item.js:126
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 201, 500
@@ -2740,11 +2798,11 @@ export interface PostDbItemTrackingItemByIdParams {
 
 /**
  * `POST /api/db_item/warehouse-items`
- * handler: consultingItemInWarehouseTable — mysql/controllers/item.js:720
- * ruta: mysql/routes/item.js:73
- * auth: validateJWT
+ * handler: consultingItemInWarehouseTable — mysql/controllers/item.js:752
+ * ruta: mysql/routes/item.js:86
+ * auth: sin middleware de auth en la ruta
  * NOTA: rest-spread `...filters`: acepta campos extra
- * status: 201, 403, 500
+ * status: 201, 400, 403
  */
 export interface PostDbItemWarehouseItemsBody {
   preference?: string;
@@ -2753,38 +2811,30 @@ export interface PostDbItemWarehouseItemsBody {
 
 /**
  * `POST /api/db_lease/consulting-consumer-lease`
- * handler: consultingConsumerLease — mysql/controllers/lease.js:197
- * ruta: mysql/routes/lease.js:25
- * auth: sin middleware de auth en la ruta
- * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
+ * handler: consultingConsumerLease — mysql/controllers/lease.js:221
+ * ruta: mysql/routes/lease.js:30
+ * auth: staffSession
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 500
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 200
  */
-export interface PostDbLeaseConsultingConsumerLeaseBody {
-  /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
-  [key: string]: unknown;
-}
 
 /**
  * `POST /api/db_lease/consulting-lease`
- * handler: consultingLease — mysql/controllers/lease.js:179
- * ruta: mysql/routes/lease.js:22
- * auth: sin middleware de auth en la ruta
- * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
+ * handler: consultingLease — mysql/controllers/lease.js:205
+ * ruta: mysql/routes/lease.js:27
+ * auth: staffSession
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 500
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 200
  */
-export interface PostDbLeaseConsultingLeaseBody {
-  /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
-  [key: string]: unknown;
-}
 
 /**
  * `POST /api/db_lease/delete-consumer-lease-info`
- * handler: deleteConsumerLeaseInfo — mysql/controllers/lease.js:396
- * ruta: mysql/routes/lease.js:43
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: deleteConsumerLeaseInfo — mysql/controllers/lease.js:418
+ * ruta: mysql/routes/lease.js:48
+ * auth: staffSession
+ * status: 200
  */
 export interface PostDbLeaseDeleteConsumerLeaseInfoBody {
   company_id?: number;
@@ -2794,10 +2844,10 @@ export interface PostDbLeaseDeleteConsumerLeaseInfoBody {
 
 /**
  * `POST /api/db_lease/delete-lease-info`
- * handler: deleteLeaseInfo — mysql/controllers/lease.js:376
- * ruta: mysql/routes/lease.js:40
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: deleteLeaseInfo — mysql/controllers/lease.js:398
+ * ruta: mysql/routes/lease.js:45
+ * auth: staffSession
+ * status: 200
  */
 export interface PostDbLeaseDeleteLeaseInfoBody {
   company_id?: number;
@@ -2807,10 +2857,10 @@ export interface PostDbLeaseDeleteLeaseInfoBody {
 
 /**
  * `POST /api/db_lease/new-consumer-lease`
- * handler: insertingNewLeaseConsumer — mysql/controllers/lease.js:95
- * ruta: mysql/routes/lease.js:31
- * auth: sin middleware de auth en la ruta
- * status: 201, 400, 500
+ * handler: insertingNewLeaseConsumer — mysql/controllers/lease.js:96
+ * ruta: mysql/routes/lease.js:36
+ * auth: staffSession
+ * status: 201, 400
  */
 export interface PostDbLeaseNewConsumerLeaseBody {
   subscription_expected_return_data?: Record<string, unknown>;
@@ -2819,9 +2869,9 @@ export interface PostDbLeaseNewConsumerLeaseBody {
 
 /**
  * `POST /api/db_lease/new-lease`
- * handler: insertingNewLease — mysql/controllers/lease.js:6
- * ruta: mysql/routes/lease.js:28
- * auth: sin middleware de auth en la ruta
+ * handler: insertingNewLease — mysql/controllers/lease.js:7
+ * ruta: mysql/routes/lease.js:33
+ * auth: staffSession
  * status: 201, 400
  */
 export interface PostDbLeaseNewLeaseBody {
@@ -2836,10 +2886,10 @@ export interface PostDbLeaseNewLeaseBody {
 
 /**
  * `POST /api/db_lease/status`
- * handler: retrieveLeaseStatus — mysql/controllers/lease.js:444
- * ruta: mysql/routes/lease.js:19
+ * handler: retrieveLeaseStatus — mysql/controllers/lease.js:466
+ * ruta: mysql/routes/lease.js:24
  * auth: canReadInventory
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbLeaseStatusBody {
   company_id: number;
@@ -2849,28 +2899,28 @@ export interface PostDbLeaseStatusBody {
 
 /**
  * `POST /api/db_lease/update-consumer-lease-info`
- * handler: updateConsumerLeaseInfo — mysql/controllers/lease.js:296
- * ruta: mysql/routes/lease.js:37
- * auth: sin middleware de auth en la ruta
+ * handler: updateConsumerLeaseInfo — mysql/controllers/lease.js:318
+ * ruta: mysql/routes/lease.js:42
+ * auth: staffSession
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 400, 500
+ * status: 200, 400
  */
 
 /**
  * `POST /api/db_lease/update-lease-info`
- * handler: updateLeaseInfo — mysql/controllers/lease.js:215
- * ruta: mysql/routes/lease.js:34
- * auth: sin middleware de auth en la ruta
+ * handler: updateLeaseInfo — mysql/controllers/lease.js:237
+ * ruta: mysql/routes/lease.js:39
+ * auth: staffSession
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 400, 500
+ * status: 200, 400
  */
 
 /**
  * `GET /api/db_location/companies/:company_id/location-paths-tree`
- * handler: getLocationPathsTree — mysql/controllers/sub_location_paths.js:58
+ * handler: getLocationPathsTree — mysql/controllers/sub_location_paths.js:59
  * ruta: mysql/routes/location.js:141
  * auth: validateJWT, checkTokenVersion, authorizePermission("location", "read")
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface GetDbLocationCompaniesByCompanyIdLocationPathsTreeParams {
   company_id: number;
@@ -2879,10 +2929,10 @@ export interface GetDbLocationCompaniesByCompanyIdLocationPathsTreeParams {
 
 /**
  * `GET /api/db_location/companies/:company_id/locations/tree`
- * handler: getCompanyLocationTree — mysql/controllers/location.js:357
+ * handler: getCompanyLocationTree — mysql/controllers/location.js:358
  * ruta: mysql/routes/location.js:87
  * auth: validateJWT, checkTokenVersion, authorizePermission("location", "read")
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface GetDbLocationCompaniesByCompanyIdLocationsTreeParams {
   company_id: number;
@@ -2891,10 +2941,10 @@ export interface GetDbLocationCompaniesByCompanyIdLocationsTreeParams {
 
 /**
  * `GET /api/db_location/companies/:id/locations`
- * handler: getCompanyLocations — mysql/controllers/location.js:175
+ * handler: getCompanyLocations — mysql/controllers/location.js:176
  * ruta: mysql/routes/location.js:79
- * auth: validateJWT
- * status: 200, 400, 403, 500
+ * auth: validateJWT, checkTokenVersion
+ * status: 200, 400, 403
  */
 export interface GetDbLocationCompaniesByIdLocationsParams {
   id: number;
@@ -2902,11 +2952,11 @@ export interface GetDbLocationCompaniesByIdLocationsParams {
 
 /**
  * `POST /api/db_location/companies/:id/locations`
- * handler: getCompanyLocations — mysql/controllers/location.js:175
+ * handler: getCompanyLocations — mysql/controllers/location.js:176
  * ruta: mysql/routes/location.js:81
- * auth: validateJWT
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 400, 403, 500
+ * status: 200, 400, 403
  */
 export interface PostDbLocationCompaniesByIdLocationsParams {
   id: number;
@@ -2914,10 +2964,10 @@ export interface PostDbLocationCompaniesByIdLocationsParams {
 
 /**
  * `PUT /api/db_location/locations/:id/inventory`
- * handler: bulkAssignInventory — mysql/controllers/location.js:101
+ * handler: bulkAssignInventory — mysql/controllers/location.js:102
  * ruta: mysql/routes/location.js:66
  * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "update"), check("company_id", "Company ID is required").not().isEmpty(), validateFields
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PutDbLocationLocationsByIdInventoryBody {
   company_id?: number;
@@ -2929,11 +2979,11 @@ export interface PutDbLocationLocationsByIdInventoryParams {
 
 /**
  * `POST /api/db_location/locations/:id`
- * handler: deleteLocation — mysql/controllers/location.js:563
+ * handler: deleteLocation — mysql/controllers/location.js:564
  * ruta: mysql/routes/location.js:52
  * auth: validateJWT, checkTokenVersion, resolveLocationCompanyId, authorizePermission("location", "delete")
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 400, 404, 409, 500
+ * status: 200, 400, 404, 409
  */
 export interface PostDbLocationLocationsByIdParams {
   id: number;
@@ -2941,10 +2991,10 @@ export interface PostDbLocationLocationsByIdParams {
 
 /**
  * `POST /api/db_location/locations`
- * handler: createLocation — mysql/controllers/location.js:66
+ * handler: createLocation — mysql/controllers/location.js:67
  * ruta: mysql/routes/location.js:29
  * auth: validateJWT, checkTokenVersion, authorizePermission("location", "create"), check("location_name", "Location name is required").not().isEmpty(), validateFields
- * status: 201, 400, 500
+ * status: 201, 400
  */
 export interface PostDbLocationLocationsBody {
   address_details?: Record<string, unknown>;
@@ -2956,10 +3006,10 @@ export interface PostDbLocationLocationsBody {
 
 /**
  * `POST /api/db_location/sub-location-path/delete`
- * handler: deleteSubLocationPath — mysql/controllers/sub_location_paths.js:216
+ * handler: deleteSubLocationPath — mysql/controllers/sub_location_paths.js:217
  * ruta: mysql/routes/location.js:127
  * auth: validateJWT, checkTokenVersion, authorizePermission("location", "delete"), check("location_id", "location_id is required").not().isEmpty(), check("sub_location_path", "sub_location_path must be a non-empty array").isArray({ min: 1 }), validateFields
- * status: 200, 400, 404, 409, 500
+ * status: 200, 400, 404, 409
  */
 export interface PostDbLocationSubLocationPathDeleteBody {
   company_id: number;
@@ -2969,10 +3019,10 @@ export interface PostDbLocationSubLocationPathDeleteBody {
 
 /**
  * `POST /api/db_location/sub-location-path`
- * handler: createSubLocationPath — mysql/controllers/sub_location_paths.js:4
+ * handler: createSubLocationPath — mysql/controllers/sub_location_paths.js:5
  * ruta: mysql/routes/location.js:105
  * auth: validateJWT, checkTokenVersion, authorizePermission("location", "create"), check("location_id", "location_id is required").not().isEmpty(), check("sub_location_path", "sub_location_path must be a non-empty array").isArray({ min: 1 }), validateFields
- * status: 201, 400, 404, 409, 500
+ * status: 201, 400, 404, 409
  */
 export interface PostDbLocationSubLocationPathBody {
   company_id: number;
@@ -2983,8 +3033,8 @@ export interface PostDbLocationSubLocationPathBody {
 
 /**
  * `POST /api/db_member/bulk-members`
- * handler: insertBulkMembers — mysql/controllers/members.js:204
- * ruta: mysql/routes/members.js:47
+ * handler: insertBulkMembers — mysql/controllers/members.js:202
+ * ruta: mysql/routes/members.js:48
  * auth: canCreate
  * status: 201, 202, 400, 500
  */
@@ -2998,8 +3048,8 @@ export interface PostDbMemberBulkMembersBody {
 
 /**
  * `POST /api/db_member/bulk-return`
- * handler: bulkReturnMemberLeases — mysql/controllers/members.js:1943
- * ruta: mysql/routes/members.js:96
+ * handler: bulkReturnMemberLeases — mysql/controllers/members.js:1917
+ * ruta: mysql/routes/members.js:97
  * auth: canUpdate
  * status: 200, 202, 400, 500
  */
@@ -3015,17 +3065,17 @@ export interface PostDbMemberBulkReturnBody {
 
 /**
  * `POST /api/db_member/consulting-member`
- * handler: retrieveMemberInfo — mysql/controllers/members.js:736
- * ruta: mysql/routes/members.js:41
+ * handler: retrieveMemberInfo — mysql/controllers/members.js:726
+ * ruta: mysql/routes/members.js:42
  * auth: canRead
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 400, 500
+ * status: 200, 400
  */
 
 /**
  * `POST /api/db_member/delete-member-assigned-device-lease`
- * handler: deleteMemberAssignedDeviceLeaseRows — mysql/controllers/members.js:1726
- * ruta: mysql/routes/members.js:76
+ * handler: deleteMemberAssignedDeviceLeaseRows — mysql/controllers/members.js:1706
+ * ruta: mysql/routes/members.js:77
  * auth: canDelete
  * status: 200, 400, 500
  */
@@ -3035,10 +3085,10 @@ export interface PostDbMemberDeleteMemberAssignedDeviceLeaseBody {
 
 /**
  * `POST /api/db_member/delete-member-info`
- * handler: deleteMember — mysql/controllers/members.js:694
- * ruta: mysql/routes/members.js:53
+ * handler: deleteMember — mysql/controllers/members.js:686
+ * ruta: mysql/routes/members.js:54
  * auth: canDelete
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbMemberDeleteMemberInfoBody {
   ids?: unknown[];
@@ -3048,10 +3098,10 @@ export interface PostDbMemberDeleteMemberInfoBody {
 
 /**
  * `POST /api/db_member/member-fees`
- * handler: retrieveMemberFees — mysql/controllers/members.js:1654
- * ruta: mysql/routes/members.js:70
+ * handler: retrieveMemberFees — mysql/controllers/members.js:1636
+ * ruta: mysql/routes/members.js:71
  * auth: canRead
- * status: 200, 400, 500, 503
+ * status: 200, 400, 503
  */
 export interface PostDbMemberMemberFeesBody {
   companyId?: string;
@@ -3062,9 +3112,9 @@ export interface PostDbMemberMemberFeesBody {
 
 /**
  * `POST /api/db_member/my-devices`
- * handler: retrieveMyDevices — mysql/controllers/members.js:2023
- * ruta: mysql/routes/members.js:100
- * auth: sin middleware de auth en la ruta
+ * handler: retrieveMyDevices — mysql/controllers/members.js:1995
+ * ruta: mysql/routes/members.js:110
+ * auth: myDevicesRateLimit
  * status: 200, 400, 404, 500
  */
 export interface PostDbMemberMyDevicesBody {
@@ -3074,8 +3124,8 @@ export interface PostDbMemberMyDevicesBody {
 
 /**
  * `POST /api/db_member/new-member-assigned-device-lease`
- * handler: insertNewRowINMemberAssignedDeviceTableForLeaseTracking — mysql/controllers/members.js:786
- * ruta: mysql/routes/members.js:56
+ * handler: insertNewRowINMemberAssignedDeviceTableForLeaseTracking — mysql/controllers/members.js:774
+ * ruta: mysql/routes/members.js:57
  * auth: canCreate
  * status: 201, 400, 422, 500
  */
@@ -3088,10 +3138,10 @@ export interface PostDbMemberNewMemberAssignedDeviceLeaseBody {
 
 /**
  * `POST /api/db_member/new-member`
- * handler: insertNewMember — mysql/controllers/members.js:30
- * ruta: mysql/routes/members.js:44
+ * handler: insertNewMember — mysql/controllers/members.js:31
+ * ruta: mysql/routes/members.js:45
  * auth: canCreate
- * status: 201, 400, 500
+ * status: 201, 400
  */
 export interface PostDbMemberNewMemberBody {
   address?: Record<string, unknown>;
@@ -3123,10 +3173,10 @@ export interface PostDbMemberNewMemberBody {
 
 /**
  * `POST /api/db_member/overdue-leases`
- * handler: retrieveOverdueLeases — mysql/controllers/members.js:1883
- * ruta: mysql/routes/members.js:93
+ * handler: retrieveOverdueLeases — mysql/controllers/members.js:1859
+ * ruta: mysql/routes/members.js:94
  * auth: canRead
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbMemberOverdueLeasesBody {
   company_id: number;
@@ -3135,8 +3185,8 @@ export interface PostDbMemberOverdueLeasesBody {
 
 /**
  * `POST /api/db_member/remove-row-lease-member`
- * handler: removeRowAssignedDeviceLeaseMember — mysql/controllers/members.js:1824
- * ruta: mysql/routes/members.js:90
+ * handler: removeRowAssignedDeviceLeaseMember — mysql/controllers/members.js:1802
+ * ruta: mysql/routes/members.js:91
  * auth: canDelete
  * status: 200, 400, 500
  */
@@ -3151,8 +3201,8 @@ export interface PostDbMemberRemoveRowLeaseMemberBody {
 
 /**
  * `POST /api/db_member/retrieve-members-assigned-devices`
- * handler: retrieveMembersAssignedDevices — mysql/controllers/members.js:491
- * ruta: mysql/routes/members.js:83
+ * handler: retrieveMembersAssignedDevices — mysql/controllers/members.js:487
+ * ruta: mysql/routes/members.js:84
  * auth: canRead
  * status: 200, 500
  */
@@ -3162,10 +3212,10 @@ export interface PostDbMemberRetrieveMembersAssignedDevicesBody {
 
 /**
  * `POST /api/db_member/settle-member-fee`
- * handler: settleMemberFee — mysql/controllers/members.js:1477
- * ruta: mysql/routes/members.js:73
+ * handler: settleMemberFee — mysql/controllers/members.js:1461
+ * ruta: mysql/routes/members.js:74
  * auth: canUpdate
- * status: 200, 400, 404, 500, 503
+ * status: 200, 400, 404, 503
  */
 export interface PostDbMemberSettleMemberFeeBody {
   companyId?: string;
@@ -3185,8 +3235,8 @@ export interface PostDbMemberSettleMemberFeeBody {
 
 /**
  * `POST /api/db_member/update-member-assigned-device-lease`
- * handler: updateMemberAssignedDeviceLeaseRow — mysql/controllers/members.js:1254
- * ruta: mysql/routes/members.js:63
+ * handler: updateMemberAssignedDeviceLeaseRow — mysql/controllers/members.js:1240
+ * ruta: mysql/routes/members.js:64
  * auth: canUpdate
  * status: 200, 400, 500
  */
@@ -3197,10 +3247,10 @@ export interface PostDbMemberUpdateMemberAssignedDeviceLeaseBody {
 
 /**
  * `PATCH /api/db_member/update-member-info`
- * handler: updateMemberInfo — mysql/controllers/members.js:611
- * ruta: mysql/routes/members.js:50
+ * handler: updateMemberInfo — mysql/controllers/members.js:605
+ * ruta: mysql/routes/members.js:51
  * auth: canUpdate
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PatchDbMemberUpdateMemberInfoBody {
   dateOfBirth?: string;
@@ -3215,11 +3265,11 @@ export interface PatchDbMemberUpdateMemberInfoBody {
 
 /**
  * `POST /api/db_record/checking-lease-information`
- * handler: consultingLeaseInformationConsumer — mysql/controllers/items_events.js:507
- * ruta: mysql/routes/recordEvent.js:24
- * auth: sin middleware de auth en la ruta
+ * handler: consultingLeaseInformationConsumer — mysql/controllers/items_events.js:517
+ * ruta: mysql/routes/recordEvent.js:26
+ * auth: validateJWT, checkTokenVersion
  * NOTA: cuerpo DINÁMICO: se itera el body (`Object.entries`) para armar el SQL
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbRecordCheckingLeaseInformationBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -3228,10 +3278,10 @@ export interface PostDbRecordCheckingLeaseInformationBody {
 
 /**
  * `POST /api/db_record/checking`
- * handler: consultingRowInItemInvAssignedEventTable — mysql/controllers/items_events.js:438
- * ruta: mysql/routes/recordEvent.js:19
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: consultingRowInItemInvAssignedEventTable — mysql/controllers/items_events.js:448
+ * ruta: mysql/routes/recordEvent.js:21
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface PostDbRecordCheckingBody {
   company_assigned_event_id?: number;
@@ -3240,10 +3290,10 @@ export interface PostDbRecordCheckingBody {
 
 /**
  * `POST /api/db_record/inserting-record-refactored`
- * handler: insertingRecordInEventRefactored — mysql/controllers/recordEvent.js:59
- * ruta: mysql/routes/recordEvent.js:16
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: insertingRecordInEventRefactored — mysql/controllers/recordEvent.js:57
+ * ruta: mysql/routes/recordEvent.js:18
+ * auth: validateJWT, checkTokenVersion
+ * status: 201
  */
 export interface PostDbRecordInsertingRecordRefactoredBody {
   dataToStoreAsRecord?: string;
@@ -3253,10 +3303,10 @@ export interface PostDbRecordInsertingRecordRefactoredBody {
 
 /**
  * `POST /api/db_record/inserting-record`
- * handler: insertingRecordInEvent — mysql/controllers/recordEvent.js:6
- * ruta: mysql/routes/recordEvent.js:13
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: insertingRecordInEvent — mysql/controllers/recordEvent.js:7
+ * ruta: mysql/routes/recordEvent.js:15
+ * auth: validateJWT, checkTokenVersion
+ * status: 201
  */
 export interface PostDbRecordInsertingRecordBody {
   activity?: string;
@@ -3271,10 +3321,10 @@ export interface PostDbRecordInsertingRecordBody {
 
 /**
  * `POST /api/db_record/removing-row-item-event-record`
- * handler: deletingRecordInItemInvAssignedEventRow — mysql/controllers/items_events.js:457
- * ruta: mysql/routes/recordEvent.js:22
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: deletingRecordInItemInvAssignedEventRow — mysql/controllers/items_events.js:467
+ * ruta: mysql/routes/recordEvent.js:24
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface PostDbRecordRemovingRowItemEventRecordBody {
   event_id?: number;
@@ -3283,11 +3333,11 @@ export interface PostDbRecordRemovingRowItemEventRecordBody {
 
 /**
  * `DELETE /api/db_shipment/:shipment_id`
- * handler: deleteShipment — mysql/controllers/shipment.js:90
- * ruta: mysql/routes/shipment.js:8
- * auth: sin middleware de auth en la ruta
+ * handler: deleteShipment — mysql/controllers/shipment.js:91
+ * ruta: mysql/routes/shipment.js:10
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 404, 500
+ * status: 200, 404
  */
 export interface DeleteDbShipmentByShipmentIdParams {
   shipment_id: number;
@@ -3295,12 +3345,12 @@ export interface DeleteDbShipmentByShipmentIdParams {
 
 /**
  * `PUT /api/db_shipment/:shipment_id`
- * handler: updateShipment — mysql/controllers/shipment.js:52
- * ruta: mysql/routes/shipment.js:7
- * auth: sin middleware de auth en la ruta
+ * handler: updateShipment — mysql/controllers/shipment.js:53
+ * ruta: mysql/routes/shipment.js:9
+ * auth: validateJWT, checkTokenVersion
  * NOTA: rest-spread `...updates`: acepta campos extra
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PutDbShipmentByShipmentIdParams {
   shipment_id: number;
@@ -3308,10 +3358,10 @@ export interface PutDbShipmentByShipmentIdParams {
 
 /**
  * `POST /api/db_shipment/package-list`
- * handler: retrievePackageList — mysql/controllers/shipment.js:151
- * ruta: mysql/routes/shipment.js:10
- * auth: sin middleware de auth en la ruta
- * status: 200, 400, 500
+ * handler: retrievePackageList — mysql/controllers/shipment.js:152
+ * ruta: mysql/routes/shipment.js:12
+ * auth: validateJWT, checkTokenVersion
+ * status: 200, 400
  */
 export interface PostDbShipmentPackageListBody {
   package_list: unknown[];
@@ -3319,11 +3369,11 @@ export interface PostDbShipmentPackageListBody {
 
 /**
  * `POST /api/db_shipment/search`
- * handler: getShipments — mysql/controllers/shipment.js:111
- * ruta: mysql/routes/shipment.js:9
- * auth: sin middleware de auth en la ruta
+ * handler: getShipments — mysql/controllers/shipment.js:112
+ * ruta: mysql/routes/shipment.js:11
+ * auth: validateJWT, checkTokenVersion
  * NOTA: rest-spread `...filters`: acepta campos extra
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbShipmentSearchBody {
   company_id: number;
@@ -3331,10 +3381,10 @@ export interface PostDbShipmentSearchBody {
 
 /**
  * `POST /api/db_shipment`
- * handler: createShipment — mysql/controllers/shipment.js:5
- * ruta: mysql/routes/shipment.js:6
- * auth: sin middleware de auth en la ruta
- * status: 201, 400, 500
+ * handler: createShipment — mysql/controllers/shipment.js:6
+ * ruta: mysql/routes/shipment.js:8
+ * auth: validateJWT, checkTokenVersion
+ * status: 201, 400
  */
 export interface PostDbShipmentBody {
   authorizer_name: string;
@@ -3349,10 +3399,10 @@ export interface PostDbShipmentBody {
 
 /**
  * `POST /api/db_staff/company-staff/permissions`
- * handler: getStaffPermissions — mysql/controllers/staff.js:215
- * ruta: mysql/routes/staff.js:31
+ * handler: getStaffPermissions — mysql/controllers/staff.js:245
+ * ruta: mysql/routes/staff.js:37
  * auth: validateJWT, checkTokenVersion
- * status: 200, 404, 500
+ * status: 200, 404
  */
 export interface PostDbStaffCompanyStaffPermissionsBody {
   company_id?: number;
@@ -3361,10 +3411,10 @@ export interface PostDbStaffCompanyStaffPermissionsBody {
 
 /**
  * `PATCH /api/db_staff/company-staff/role`
- * handler: updateCompanyStaffRole — mysql/controllers/staff.js:184
- * ruta: mysql/routes/staff.js:30
- * auth: validateJWT, checkTokenVersion
- * status: 200, 400, 404, 500
+ * handler: updateCompanyStaffRole — mysql/controllers/staff.js:214
+ * ruta: mysql/routes/staff.js:36
+ * auth: validateJWT, checkTokenVersion, authorizePermission("staff", "update")
+ * status: 200, 400, 404
  */
 export interface PatchDbStaffCompanyStaffRoleBody {
   company_id?: number;
@@ -3374,10 +3424,10 @@ export interface PatchDbStaffCompanyStaffRoleBody {
 
 /**
  * `PUT /api/db_staff/company-staff/scope`
- * handler: setCompanyStaffScope — mysql/controllers/staff.js:420
- * ruta: mysql/routes/staff.js:35
+ * handler: setCompanyStaffScope — mysql/controllers/staff.js:469
+ * ruta: mysql/routes/staff.js:41
  * auth: validateJWT, checkTokenVersion, authorizePermission("staff", "update")
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PutDbStaffCompanyStaffScopeBody {
   categories: string;
@@ -3388,10 +3438,10 @@ export interface PutDbStaffCompanyStaffScopeBody {
 
 /**
  * `PATCH /api/db_staff/company-staff`
- * handler: updateCompanyStaff — mysql/controllers/staff.js:278
- * ruta: mysql/routes/staff.js:29
- * auth: validateJWT, checkTokenVersion
- * status: 200, 400, 404, 500
+ * handler: updateCompanyStaff — mysql/controllers/staff.js:308
+ * ruta: mysql/routes/staff.js:35
+ * auth: validateJWT, checkTokenVersion, authorizePermission("staff", "update")
+ * status: 200, 400, 403, 404
  */
 export interface PatchDbStaffCompanyStaffBody {
   company_id: number;
@@ -3402,10 +3452,10 @@ export interface PatchDbStaffCompanyStaffBody {
 
 /**
  * `POST /api/db_staff/company-staff`
- * handler: addCompanyStaff — mysql/controllers/staff.js:157
- * ruta: mysql/routes/staff.js:28
- * auth: validateJWT, checkTokenVersion
- * status: 201, 400, 500
+ * handler: addCompanyStaff — mysql/controllers/staff.js:173
+ * ruta: mysql/routes/staff.js:34
+ * auth: validateJWT, checkTokenVersion, authorizePermission("staff", "create")
+ * status: 201, 400, 403
  */
 export interface PostDbStaffCompanyStaffBody {
   assigned_by?: string;
@@ -3417,24 +3467,24 @@ export interface PostDbStaffCompanyStaffBody {
 
 /**
  * `POST /api/db_staff/consulting-member`
- * handler: consultingStaffMemberInformation — mysql/controllers/staff.js:90
- * ruta: mysql/routes/staff.js:24
- * auth: sin middleware de auth en la ruta
+ * handler: consultingStaffMemberInformation — mysql/controllers/staff.js:100
+ * ruta: mysql/routes/staff.js:27
+ * auth: sessionIfValid
  * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbStaffConsultingMemberBody {
-  /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
+  email: string;
   [key: string]: unknown;
 }
 
 /**
  * `POST /api/db_staff/new_member`
- * handler: insertingStaffMember — mysql/controllers/staff.js:31
- * ruta: mysql/routes/staff.js:25
- * auth: sin middleware de auth en la ruta
- * status: 200, 201, 500
+ * handler: insertingStaffMember — mysql/controllers/staff.js:44
+ * ruta: mysql/routes/staff.js:28
+ * auth: validateJWT, checkTokenVersion
+ * status: 200, 201
  */
 export interface PostDbStaffNewMemberBody {
   email?: string;
@@ -3445,12 +3495,11 @@ export interface PostDbStaffNewMemberBody {
 
 /**
  * `POST /api/db_stripe/consulting-stripe`
- * handler: consultingStripeCustomer — mysql/controllers/stripe.js:29
- * ruta: mysql/routes/stripe.js:12
- * auth: sin middleware de auth en la ruta
+ * handler: consultingStripeCustomer — mysql/controllers/stripe.js:31
+ * ruta: mysql/routes/stripe.js:16
+ * auth: validateJWT, checkTokenVersion
  * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDbStripeConsultingStripeBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -3459,10 +3508,10 @@ export interface PostDbStripeConsultingStripeBody {
 
 /**
  * `POST /api/db_stripe/new_stripe`
- * handler: insertingStripeCustomer — mysql/controllers/stripe.js:6
- * ruta: mysql/routes/stripe.js:30
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: insertingStripeCustomer — mysql/controllers/stripe.js:7
+ * ruta: mysql/routes/stripe.js:35
+ * auth: validateJWT, checkTokenVersion
+ * status: 201
  */
 export interface PostDbStripeNewStripeBody {
   company_id?: number;
@@ -3471,10 +3520,10 @@ export interface PostDbStripeNewStripeBody {
 
 /**
  * `GET /api/db_sub_location/locations/:location_id/sub-locations`
- * handler: getSubLocationsHierarchy — mysql/controllers/sub_location.js:204
+ * handler: getSubLocationsHierarchy — mysql/controllers/sub_location.js:205
  * ruta: mysql/routes/sub_location.js:27
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface GetDbSubLocationLocationsByLocationIdSubLocationsParams {
   location_id: number;
@@ -3482,11 +3531,11 @@ export interface GetDbSubLocationLocationsByLocationIdSubLocationsParams {
 
 /**
  * `DELETE /api/db_sub_location/sub-locations/:id`
- * handler: deleteSubLocation — mysql/controllers/sub_location.js:320
+ * handler: deleteSubLocation — mysql/controllers/sub_location.js:321
  * ruta: mysql/routes/sub_location.js:46
  * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "delete")
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 400, 404, 409, 500
+ * status: 200, 400, 404, 409
  */
 export interface DeleteDbSubLocationSubLocationsByIdParams {
   id: number;
@@ -3494,10 +3543,10 @@ export interface DeleteDbSubLocationSubLocationsByIdParams {
 
 /**
  * `PUT /api/db_sub_location/sub-locations/:id`
- * handler: updateSubLocation — mysql/controllers/sub_location.js:262
+ * handler: updateSubLocation — mysql/controllers/sub_location.js:263
  * ruta: mysql/routes/sub_location.js:33
  * auth: validateJWT, checkTokenVersion, authorizePermission("inventory", "update")
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PutDbSubLocationSubLocationsByIdBody {
   active?: boolean;
@@ -3510,10 +3559,10 @@ export interface PutDbSubLocationSubLocationsByIdParams {
 
 /**
  * `POST /api/db_sub_location/sub-locations/check`
- * handler: checkSubLocation — mysql/controllers/sub_location.js:370
+ * handler: checkSubLocation — mysql/controllers/sub_location.js:371
  * ruta: mysql/routes/sub_location.js:41
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface PostDbSubLocationSubLocationsCheckBody {
   location_id?: number;
@@ -3523,11 +3572,11 @@ export interface PostDbSubLocationSubLocationsCheckBody {
 
 /**
  * `POST /api/db_sub_location/sub-locations`
- * handler: createSubLocation — mysql/controllers/sub_location.js:160
+ * handler: createSubLocation — mysql/controllers/sub_location.js:161
  * ruta: mysql/routes/sub_location.js:17
- * auth: check("name", "Name is required").not().isEmpty(), validateFields
+ * auth: validateJWT, checkTokenVersion, check("name", "Name is required").not().isEmpty(), validateFields
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 400, 500
+ * status: 201, 400
  */
 export interface PostDbSubLocationSubLocationsBody {
   company_id: number;
@@ -3538,10 +3587,10 @@ export interface PostDbSubLocationSubLocationsBody {
 
 /**
  * `PATCH /api/devitrak/:id`
- * handler: updateAcceptanceByAddingStaffMemberID — controller/devitrakApp.js:32
+ * handler: updateAcceptanceByAddingStaffMemberID — controller/devitrakApp.js:55
  * ruta: routes/devitrakApp.js:14
  * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * status: 201, 404, 409, 500
  */
 export interface PatchDevitrakByIdBody {
   email?: string;
@@ -3553,24 +3602,21 @@ export interface PatchDevitrakByIdParams {
 
 /**
  * `POST /api/devitrak/new_acceptance`
- * handler: acceptancePoliciesAndTermsApp — controller/devitrakApp.js:4
+ * handler: acceptancePoliciesAndTermsApp — controller/devitrakApp.js:10
  * ruta: routes/devitrakApp.js:11
  * auth: sin middleware de auth en la ruta
- * NOTA: el body se pasa completo a `new DevitrakApp()`: los campos son los del esquema `models/DevitrakApp.js`
- * status: 201, 500
+ * status: 201, 400, 500
  */
 export interface PostDevitrakNewAcceptanceBody {
-  date?: string;
-  documentsAndPolicies?: unknown[];
-  email?: string;
-  signature?: string;
-  staff_id?: string;
+  documentsAndPolicies?: string;
+  email: string;
+  signature: Record<string, unknown>;
 }
 
 /**
  * `DELETE /api/document/:id`
- * handler: deleteDocument — controller/document.js:414
- * ruta: routes/document.js:145
+ * handler: deleteDocument — controller/document.js:394
+ * ruta: routes/document.js:149
  * auth: canManage
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 500
@@ -3581,10 +3627,9 @@ export interface DeleteDocumentByIdParams {
 
 /**
  * `GET /api/document/:id`
- * handler: getCompanyDocumentByID — controller/document.js:155
- * ruta: routes/document.js:127
+ * handler: getCompanyDocumentByID — controller/document.js:150
+ * ruta: routes/document.js:129
  * auth: publicViewer
- * status: 500
  */
 export interface GetDocumentByIdParams {
   id: string;
@@ -3592,8 +3637,8 @@ export interface GetDocumentByIdParams {
 
 /**
  * `PATCH /api/document/:id`
- * handler: updateDocument — controller/document.js:364
- * ruta: routes/document.js:143
+ * handler: updateDocument — controller/document.js:347
+ * ruta: routes/document.js:147
  * auth: canManage
  * NOTA: rest-spread `...body`: acepta campos extra
  * status: 400
@@ -3604,8 +3649,8 @@ export interface PatchDocumentByIdBody {
 
 /**
  * `PUT /api/document/:id`
- * handler: updateDocument — controller/document.js:364
- * ruta: routes/document.js:144
+ * handler: updateDocument — controller/document.js:347
+ * ruta: routes/document.js:148
  * auth: canManage
  * NOTA: rest-spread `...body`: acepta campos extra
  * status: 400
@@ -3616,10 +3661,10 @@ export interface PutDocumentByIdBody {
 
 /**
  * `GET /api/document/download/:documentId/:userId`
- * handler: getDocumentDownloadUrl — controller/document.js:208
- * ruta: routes/document.js:128
+ * handler: getDocumentDownloadUrl — controller/document.js:194
+ * ruta: routes/document.js:130
  * auth: publicViewer
- * status: 404, 429, 500
+ * status: 404, 429
  */
 export interface GetDocumentDownloadByDocumentIdByUserIdParams {
   documentId: string;
@@ -3628,10 +3673,9 @@ export interface GetDocumentDownloadByDocumentIdByUserIdParams {
 
 /**
  * `POST /api/document/download/documentUrl`
- * handler: generateTemporaryDownloadUrl — controller/document.js:444
- * ruta: routes/document.js:129
- * auth: publicViewer
- * status: 500
+ * handler: generateTemporaryDownloadUrl — controller/document.js:421
+ * ruta: routes/document.js:131
+ * auth: publicViewer, consumerTokenGate()
  */
 export interface PostDocumentDownloadDocumentUrlBody {
   documentUrl?: string;
@@ -3639,19 +3683,19 @@ export interface PostDocumentDownloadDocumentUrlBody {
 
 /**
  * `DELETE /api/document/folder/:id`
- * handler: deleteFolder — controller/document.js:904
- * ruta: routes/document.js:167
+ * handler: deleteFolder — controller/document.js:843
+ * ruta: routes/document.js:168
  * auth: canManage
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 500
+ * status: 200
  */
 
 /**
  * `PUT /api/document/folder/:id`
- * handler: updateFolder — controller/document.js:872
- * ruta: routes/document.js:166
+ * handler: updateFolder — controller/document.js:814
+ * ruta: routes/document.js:167
  * auth: canManage
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PutDocumentFolderByIdBody {
   documents: string;
@@ -3662,10 +3706,10 @@ export interface PutDocumentFolderByIdBody {
 
 /**
  * `POST /api/document/folders`
- * handler: getFolders — controller/document.js:812
- * ruta: routes/document.js:164
+ * handler: getFolders — controller/document.js:760
+ * ruta: routes/document.js:165
  * auth: canManage
- * status: 404, 500
+ * status: 404
  */
 export interface PostDocumentFoldersBody {
   company_id?: string;
@@ -3673,10 +3717,10 @@ export interface PostDocumentFoldersBody {
 
 /**
  * `POST /api/document/new_folder`
- * handler: createNewFolder — controller/document.js:769
- * ruta: routes/document.js:163
+ * handler: createNewFolder — controller/document.js:720
+ * ruta: routes/document.js:164
  * auth: canManage
- * status: 201, 400, 500
+ * status: 201, 400
  */
 export interface PostDocumentNewFolderBody {
   company_id: string;
@@ -3688,10 +3732,9 @@ export interface PostDocumentNewFolderBody {
 
 /**
  * `GET /api/document/triggers`
- * handler: getTriggerActions — controller/document.js:188
- * ruta: routes/document.js:122
+ * handler: getTriggerActions — controller/document.js:177
+ * ruta: routes/document.js:124
  * auth: canManage
- * status: 500
  */
 export interface GetDocumentTriggersQuery {
   company_id: string;
@@ -3699,10 +3742,9 @@ export interface GetDocumentTriggersQuery {
 
 /**
  * `GET /api/document/types`
- * handler: getDocumentTypes — controller/document.js:172
- * ruta: routes/document.js:121
+ * handler: getDocumentTypes — controller/document.js:164
+ * ruta: routes/document.js:123
  * auth: canManage
- * status: 500
  */
 export interface GetDocumentTypesQuery {
   company_id: string;
@@ -3710,10 +3752,10 @@ export interface GetDocumentTypesQuery {
 
 /**
  * `POST /api/document/upload/xlsx`
- * handler: uploadExcelToS3 — controller/document.js:1767
- * ruta: routes/document.js:119
+ * handler: uploadExcelToS3 — controller/document.js:1697
+ * ruta: routes/document.js:121
  * auth: canManage, uploadXLSX.single("document")
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostDocumentUploadXlsxBody {
   company?: Record<string, unknown>;
@@ -3723,11 +3765,11 @@ export interface PostDocumentUploadXlsxBody {
 
 /**
  * `POST /api/document/upload`
- * handler: uploadDocument — controller/document.js:73
- * ruta: routes/document.js:118
+ * handler: uploadDocument — controller/document.js:74
+ * ruta: routes/document.js:120
  * auth: canManage, upload.single("document")
  * headers: Idempotency-Key, idempotency-key
- * status: 202, 400, 404, 500
+ * status: 202, 400, 404
  */
 export interface PostDocumentUploadBody {
   company_id?: string;
@@ -3736,10 +3778,10 @@ export interface PostDocumentUploadBody {
 
 /**
  * `POST /api/document/verification/consumer_member/check_signed_document`
- * handler: consumerMemberVerificationSignedDocumentForAssignmentDevices — controller/document.js:1188
- * ruta: routes/document.js:193
+ * handler: consumerMemberVerificationSignedDocumentForAssignmentDevices — controller/document.js:1118
+ * ruta: routes/document.js:196
  * auth: publicViewer
- * status: 200, 201, 400, 500
+ * status: 200, 201, 400, 404
  */
 export interface PostDocumentVerificationConsumerMemberCheckSignedDocumentBody {
   company_id?: string;
@@ -3751,11 +3793,10 @@ export interface PostDocumentVerificationConsumerMemberCheckSignedDocumentBody {
 
 /**
  * `POST /api/document/verification/consumer_member/signed_document`
- * handler: createConsumerVerification — controller/document.js:963
- * ruta: routes/document.js:185
- * auth: publicViewer
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * handler: createConsumerVerification — controller/document.js:895
+ * ruta: routes/document.js:188
+ * auth: canManage
+ * status: 201
  */
 export interface PostDocumentVerificationConsumerMemberSignedDocumentBody {
   assigner_staff_member_id?: string;
@@ -3767,10 +3808,10 @@ export interface PostDocumentVerificationConsumerMemberSignedDocumentBody {
 
 /**
  * `PATCH /api/document/verification/consumer_member/signing_document`
- * handler: addSignatureToConsumerDocument — controller/document.js:1566
- * ruta: routes/document.js:205
+ * handler: addSignatureToConsumerDocument — controller/document.js:1504
+ * ruta: routes/document.js:208
  * auth: publicViewer
- * status: 200, 404, 409, 500
+ * status: 200, 404, 409
  */
 export interface PatchDocumentVerificationConsumerMemberSigningDocumentBody {
   contract_url?: string;
@@ -3779,10 +3820,10 @@ export interface PatchDocumentVerificationConsumerMemberSigningDocumentBody {
 
 /**
  * `POST /api/document/verification/member/check_signed_document`
- * handler: memberVerificationSignedDocumentForAssignmentDevices — controller/document.js:1329
- * ruta: routes/document.js:220
- * auth: publicViewer
- * status: 200, 201, 400, 500
+ * handler: memberVerificationSignedDocumentForAssignmentDevices — controller/document.js:1265
+ * ruta: routes/document.js:226
+ * auth: canManage
+ * status: 200, 201, 400, 404
  */
 export interface PostDocumentVerificationMemberCheckSignedDocumentBody {
   company_id?: string;
@@ -3794,11 +3835,10 @@ export interface PostDocumentVerificationMemberCheckSignedDocumentBody {
 
 /**
  * `POST /api/document/verification/member/signed_document`
- * handler: createMemberVerification — controller/document.js:1006
- * ruta: routes/document.js:218
- * auth: publicViewer
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * handler: createMemberVerification — controller/document.js:934
+ * ruta: routes/document.js:221
+ * auth: canManage
+ * status: 201
  */
 export interface PostDocumentVerificationMemberSignedDocumentBody {
   assigner_staff_member_id?: string;
@@ -3810,10 +3850,10 @@ export interface PostDocumentVerificationMemberSignedDocumentBody {
 
 /**
  * `PATCH /api/document/verification/member/signing_document`
- * handler: addSignatureToMemberDocument — controller/document.js:1673
- * ruta: routes/document.js:226
- * auth: publicViewer
- * status: 200, 404, 500
+ * handler: addSignatureToMemberDocument — controller/document.js:1607
+ * ruta: routes/document.js:232
+ * auth: canManage
+ * status: 200, 404
  */
 export interface PatchDocumentVerificationMemberSigningDocumentBody {
   contract_url?: string;
@@ -3822,10 +3862,10 @@ export interface PatchDocumentVerificationMemberSigningDocumentBody {
 
 /**
  * `POST /api/document/verification/staff_member/check_signed_document`
- * handler: staffMemberVerificationSignedDocumentForAssignmentDevices — controller/document.js:1050
- * ruta: routes/document.js:173
+ * handler: staffMemberVerificationSignedDocumentForAssignmentDevices — controller/document.js:974
+ * ruta: routes/document.js:176
  * auth: publicViewer
- * status: 200, 201, 400, 500
+ * status: 200, 201, 400, 404
  */
 export interface PostDocumentVerificationStaffMemberCheckSignedDocumentBody {
   company_id?: string;
@@ -3837,11 +3877,10 @@ export interface PostDocumentVerificationStaffMemberCheckSignedDocumentBody {
 
 /**
  * `POST /api/document/verification/staff_member/signed_document`
- * handler: createStaffMemberVerification — controller/document.js:921
- * ruta: routes/document.js:168
- * auth: publicViewer
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * handler: createStaffMemberVerification — controller/document.js:857
+ * ruta: routes/document.js:171
+ * auth: canManage
+ * status: 201
  */
 export interface PostDocumentVerificationStaffMemberSignedDocumentBody {
   assigner_staff_member_id?: string;
@@ -3853,10 +3892,10 @@ export interface PostDocumentVerificationStaffMemberSignedDocumentBody {
 
 /**
  * `PATCH /api/document/verification/staff_member/signing_document`
- * handler: addSignatureToDocument — controller/document.js:1470
- * ruta: routes/document.js:178
+ * handler: addSignatureToDocument — controller/document.js:1412
+ * ruta: routes/document.js:181
  * auth: publicViewer
- * status: 200, 404, 500
+ * status: 200, 404
  */
 export interface PatchDocumentVerificationStaffMemberSigningDocumentBody {
   contract_url?: string;
@@ -3865,10 +3904,9 @@ export interface PatchDocumentVerificationStaffMemberSigningDocumentBody {
 
 /**
  * `GET /api/document`
- * handler: getCompanyDocuments — controller/document.js:133
- * ruta: routes/document.js:120
+ * handler: getCompanyDocuments — controller/document.js:131
+ * ruta: routes/document.js:122
  * auth: canManage
- * status: 500
  */
 export interface GetDocumentQuery {
   company_id: string;
@@ -3879,11 +3917,11 @@ export interface GetDocumentQuery {
 
 /**
  * `POST /api/error_log/error_log`
- * handler: createErrorFeed — controller/errorLog.js:39
- * ruta: routes/errorLog.js:11
- * auth: sin middleware de auth en la ruta
+ * handler: createErrorFeed — controller/errorLog.js:40
+ * ruta: routes/errorLog.js:13
+ * auth: validateJWT, checkTokenVersion
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 500
+ * status: 200
  */
 export interface PostErrorLogErrorLogBody {
   componentStack?: string;
@@ -3892,21 +3930,21 @@ export interface PostErrorLogErrorLogBody {
 
 /**
  * `POST /api/event-log/feed-event-log`
- * handler: feedEventLog — controller/eventLog.js:9
- * ruta: routes/eventLog.js:15
- * auth: sin middleware de auth en la ruta
+ * handler: feedEventLog — controller/eventLog.js:10
+ * ruta: routes/eventLog.js:17
+ * auth: validateJWT, checkTokenVersion
  * generado por factory: createQueuedJobController
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 202, 500
+ * status: 200, 202
  */
 
 /**
  * `GET /api/event/all-users-and-transactions-per-event`
- * handler: getListOfUsersAndTransactionsPerEvent — controller/auth.js:259
- * ruta: routes/event.js:50
- * auth: validateJWT
+ * handler: getListOfUsersAndTransactionsPerEvent — controller/auth.js:271
+ * ruta: routes/event.js:96
+ * auth: sin middleware de auth en la ruta
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
- * status: 200, 500
+ * status: 200
  */
 export interface GetEventAllUsersAndTransactionsPerEventBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -3915,12 +3953,12 @@ export interface GetEventAllUsersAndTransactionsPerEventBody {
 
 /**
  * `POST /api/event/create-event`
- * handler: createEvent — controller/event.js:11
- * ruta: routes/event.js:26
- * auth: validateJWT
+ * handler: createEvent — controller/event.js:12
+ * ruta: routes/event.js:74
+ * auth: sin middleware de auth en la ruta
  * headers: user-agent
  * NOTA: el body se pasa completo a `new Event()`: los campos son los del esquema `models/Event.js`
- * status: 201, 500
+ * status: 201
  */
 export interface PostEventCreateEventBody {
   active?: boolean;
@@ -3946,12 +3984,12 @@ export interface PostEventCreateEventBody {
 
 /**
  * `DELETE /api/event/delete-event/:id`
- * handler: deleteEvent — controller/event.js:142
- * ruta: routes/event.js:63
- * auth: validateJWT
+ * handler: deleteEvent — controller/event.js:139
+ * ruta: routes/event.js:108
+ * auth: sin middleware de auth en la ruta
  * headers: user-agent
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 404, 500
+ * status: 201, 404
  */
 export interface DeleteEventDeleteEventByIdParams {
   id: string;
@@ -3959,9 +3997,9 @@ export interface DeleteEventDeleteEventByIdParams {
 
 /**
  * `PATCH /api/event/edit-event/:id`
- * handler: editSubscriptionEvent — controller/event.js:97
- * ruta: routes/event.js:32
- * auth: validateJWT
+ * handler: editSubscriptionEvent — controller/event.js:94
+ * ruta: routes/event.js:80
+ * auth: sin middleware de auth en la ruta
  * headers: user-agent
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
@@ -3973,9 +4011,9 @@ export interface PatchEventEditEventByIdParams {
 
 /**
  * `PUT /api/event/edit-event/:id`
- * handler: editSubscriptionEvent — controller/event.js:97
- * ruta: routes/event.js:29
- * auth: validateJWT
+ * handler: editSubscriptionEvent — controller/event.js:94
+ * ruta: routes/event.js:77
+ * auth: sin middleware de auth en la ruta
  * headers: user-agent
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
@@ -3987,9 +4025,9 @@ export interface PutEventEditEventByIdParams {
 
 /**
  * `PATCH /api/event/edit-staff-event/:id`
- * handler: editEvent — controller/event.js:42
- * ruta: routes/event.js:35
- * auth: validateJWT
+ * handler: editEvent — controller/event.js:39
+ * ruta: routes/event.js:83
+ * auth: sin middleware de auth en la ruta
  * headers: user-agent
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
@@ -4001,10 +4039,10 @@ export interface PatchEventEditStaffEventByIdParams {
 
 /**
  * `GET /api/event/event-inventory-based-on-period`
- * handler: inventoryEventBasedOnPeriod — controller/event.js:438
- * ruta: routes/event.js:60
+ * handler: inventoryEventBasedOnPeriod — controller/event.js:424
+ * ruta: routes/event.js:105
  * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * status: 201
  */
 export interface GetEventEventInventoryBasedOnPeriodQuery {
   company_id: string;
@@ -4014,8 +4052,8 @@ export interface GetEventEventInventoryBasedOnPeriodQuery {
 
 /**
  * `GET /api/event/event-list-per-company`
- * handler: gettingEventListPerCompany — controller/event.js:194
- * ruta: routes/event.js:44
+ * handler: gettingEventListPerCompany — controller/event.js:184
+ * ruta: routes/event.js:90
  * auth: sin middleware de auth en la ruta
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
  * status: 201, 500
@@ -4027,11 +4065,11 @@ export interface GetEventEventListPerCompanyBody {
 
 /**
  * `GET /api/event/event-list`
- * handler: eventList — controller/event.js:178
- * ruta: routes/event.js:38
+ * handler: eventList — controller/event.js:172
+ * ruta: routes/event.js:86
  * auth: sin middleware de auth en la ruta
  * NOTA: el body se usa como FILTRO Mongo en `Event.find()`: cualquier subconjunto de los campos de `models/Event.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201
  */
 export interface GetEventEventListBody {
   active?: boolean;
@@ -4057,11 +4095,11 @@ export interface GetEventEventListBody {
 
 /**
  * `POST /api/event/event-list`
- * handler: eventList — controller/event.js:178
- * ruta: routes/event.js:41
- * auth: sin middleware de auth en la ruta
+ * handler: eventList — controller/event.js:172
+ * ruta: routes/event.js:63
+ * auth: optionalJWT, eventListLanes
  * NOTA: el body se usa como FILTRO Mongo en `Event.find()`: cualquier subconjunto de los campos de `models/Event.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201
  */
 export interface PostEventEventListBody {
   active?: boolean;
@@ -4087,10 +4125,10 @@ export interface PostEventEventListBody {
 
 /**
  * `GET /api/event/event-staff-detail/:id`
- * handler: eventStaffDetailInfo — controller/event.js:249
- * ruta: routes/event.js:57
+ * handler: eventStaffDetailInfo — controller/event.js:239
+ * ruta: routes/event.js:102
  * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * status: 201
  */
 export interface GetEventEventStaffDetailByIdParams {
   id: string;
@@ -4098,10 +4136,10 @@ export interface GetEventEventStaffDetailByIdParams {
 
 /**
  * `POST /api/event/staff-all-events`
- * handler: searchStaffAllEvents — controller/event.js:232
- * ruta: routes/event.js:46
+ * handler: searchStaffAllEvents — controller/event.js:222
+ * ruta: routes/event.js:92
  * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * status: 200
  */
 export interface PostEventStaffAllEventsBody {
   email?: string;
@@ -4109,10 +4147,10 @@ export interface PostEventStaffAllEventsBody {
 
 /**
  * `POST /api/event/update-event-inventory-freshest-data`
- * handler: updateEventInventoryFreshestData — controller/event.js:615
- * ruta: routes/event.js:70
+ * handler: updateEventInventoryFreshestData — controller/event.js:593
+ * ruta: routes/event.js:115
  * auth: sin middleware de auth en la ruta
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PostEventUpdateEventInventoryFreshestDataBody {
   event_id: string;
@@ -4121,10 +4159,10 @@ export interface PostEventUpdateEventInventoryFreshestDataBody {
 
 /**
  * `PATCH /api/event/update-events`
- * handler: updateLargeNumberOfEventsAtOnce — controller/event.js:484
- * ruta: routes/event.js:66
+ * handler: updateLargeNumberOfEventsAtOnce — controller/event.js:466
+ * ruta: routes/event.js:111
  * auth: sin middleware de auth en la ruta
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PatchEventUpdateEventsBody {
   ids: unknown[];
@@ -4133,10 +4171,10 @@ export interface PatchEventUpdateEventsBody {
 
 /**
  * `POST /api/event/update-global-state`
- * handler: updateGlobalStateOfEvent — controller/event.js:549
- * ruta: routes/event.js:68
+ * handler: updateGlobalStateOfEvent — controller/event.js:531
+ * ruta: routes/event.js:113
  * auth: sin middleware de auth en la ruta
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PostEventUpdateGlobalStateBody {
   event_id?: string;
@@ -4144,10 +4182,10 @@ export interface PostEventUpdateGlobalStateBody {
 
 /**
  * `POST /api/feedback/new-feedback`
- * handler: newFeedback — controller/feedback.js:3
- * ruta: routes/feedback.js:11
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: newFeedback — controller/feedback.js:4
+ * ruta: routes/feedback.js:13
+ * auth: validateJWT, checkTokenVersion
+ * status: 201
  */
 export interface PostFeedbackNewFeedbackBody {
   age?: string;
@@ -4173,18 +4211,18 @@ export interface PostFeedbackNewFeedbackBody {
 
 /**
  * `POST /api/heavy-task/process`
- * handler: handleHeavyTask — controller/heavyTask.js:7
- * ruta: routes/heavyTask.js:9
- * auth: sin middleware de auth en la ruta
+ * handler: handleHeavyTask — controller/heavyTask.js:8
+ * ruta: routes/heavyTask.js:10
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 500
  */
 
 /**
  * `POST /api/image/images`
- * handler: retrieveImage — controller/image.js:23
- * ruta: routes/image.js:14
- * auth: sin middleware de auth en la ruta
+ * handler: retrieveImage — controller/image.js:20
+ * ruta: routes/image.js:20
+ * auth: staffSession
  * NOTA: el body se usa como FILTRO Mongo en `Image.find()`: cualquier subconjunto de los campos de `models/Image.js` (`{}` trae todo)
  * status: 201, 500
  */
@@ -4198,11 +4236,11 @@ export interface PostImageImagesBody {
 
 /**
  * `POST /api/image/new_image`
- * handler: storingImage — controller/image.js:5
- * ruta: routes/image.js:11
- * auth: sin middleware de auth en la ruta
+ * handler: storingImage — controller/image.js:6
+ * ruta: routes/image.js:17
+ * auth: staffSession
  * NOTA: el body se pasa completo a `new Image()`: los campos son los del esquema `models/Image.js`
- * status: 201, 500
+ * status: 201
  */
 export interface PostImageNewImageBody {
   category?: string;
@@ -4214,9 +4252,9 @@ export interface PostImageNewImageBody {
 
 /**
  * `POST /api/inventory/create-inventory`
- * handler: createInventory — controller/inventory.js:6
- * ruta: routes/inventory.js:12
- * auth: validateJWT
+ * handler: createInventory — controller/inventory.js:7
+ * ruta: routes/inventory.js:13
+ * auth: validateJWT, checkTokenVersion
  * headers: user-agent
  * NOTA: el body se pasa completo a `new Inventory()`: los campos son los del esquema `models/Inventory.js`
  * status: 201, 500
@@ -4231,12 +4269,12 @@ export interface PostInventoryCreateInventoryBody {
 
 /**
  * `DELETE /api/inventory/delete-inventory/:id`
- * handler: deleteInventory — controller/inventory.js:81
- * ruta: routes/inventory.js:18
- * auth: validateJWT
+ * handler: deleteInventory — controller/inventory.js:82
+ * ruta: routes/inventory.js:19
+ * auth: validateJWT, checkTokenVersion
  * headers: user-agent
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 404, 500
+ * status: 201, 404
  */
 export interface DeleteInventoryDeleteInventoryByIdParams {
   id: string;
@@ -4244,9 +4282,9 @@ export interface DeleteInventoryDeleteInventoryByIdParams {
 
 /**
  * `PATCH /api/inventory/edit-inventory/:id`
- * handler: editInventory — controller/inventory.js:35
- * ruta: routes/inventory.js:15
- * auth: validateJWT
+ * handler: editInventory — controller/inventory.js:36
+ * ruta: routes/inventory.js:16
+ * auth: validateJWT, checkTokenVersion
  * headers: user-agent
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
@@ -4258,9 +4296,9 @@ export interface PatchInventoryEditInventoryByIdParams {
 
 /**
  * `POST /api/item/create-item`
- * handler: createItem — controller/item.js:5
+ * handler: createItem — controller/item.js:6
  * ruta: routes/item.js:13
- * auth: sin middleware de auth en la ruta
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se pasa completo a `new Item()`: los campos son los del esquema `models/Item.js`
  * status: 201, 500
  */
@@ -4281,11 +4319,11 @@ export interface PostItemCreateItemBody {
 
 /**
  * `DELETE /api/item/delete-item/:id`
- * handler: deleteItem — controller/item.js:56
+ * handler: deleteItem — controller/item.js:57
  * ruta: routes/item.js:19
  * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 404, 500
+ * status: 201, 404
  */
 export interface DeleteItemDeleteItemByIdParams {
   id: string;
@@ -4293,9 +4331,9 @@ export interface DeleteItemDeleteItemByIdParams {
 
 /**
  * `PATCH /api/item/edit-item/:id`
- * handler: editItem — controller/item.js:22
+ * handler: editItem — controller/item.js:23
  * ruta: routes/item.js:16
- * auth: sin middleware de auth en la ruta
+ * auth: validateJWT, checkTokenVersion
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 404, 500
@@ -4306,9 +4344,9 @@ export interface PatchItemEditItemByIdParams {
 
 /**
  * `GET /api/item/list-items`
- * handler: listOfItems — controller/item.js:80
+ * handler: listOfItems — controller/item.js:78
  * ruta: routes/item.js:22
- * auth: sin middleware de auth en la ruta
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se usa como FILTRO Mongo en `Item.find()`: cualquier subconjunto de los campos de `models/Item.js` (`{}` trae todo)
  * status: 201, 500
  */
@@ -4329,9 +4367,9 @@ export interface GetItemListItemsBody {
 
 /**
  * `POST /api/item/list-items`
- * handler: listOfItems — controller/item.js:80
+ * handler: listOfItems — controller/item.js:78
  * ruta: routes/item.js:25
- * auth: sin middleware de auth en la ruta
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se usa como FILTRO Mongo en `Item.find()`: cualquier subconjunto de los campos de `models/Item.js` (`{}` trae todo)
  * status: 201, 500
  */
@@ -4352,10 +4390,10 @@ export interface PostItemListItemsBody {
 
 /**
  * `GET /api/jobs/:jobId`
- * handler: getJobStatus — controller/jobs.js:53
- * ruta: routes/jobs.js:26
- * auth: validateJWT, requirePlatformRead
- * status: 200, 400, 404, 500
+ * handler: getJobStatus — controller/jobs.js:54
+ * ruta: routes/jobs.js:27
+ * auth: validateJWT, checkTokenVersion, requirePlatformRead
+ * status: 200, 400, 404
  */
 export interface GetJobsByJobIdParams {
   jobId: string;
@@ -4363,10 +4401,10 @@ export interface GetJobsByJobIdParams {
 
 /**
  * `GET /api/jobs/owned/:jobId`
- * handler: getOwnedJobStatus — controller/jobs.js:120
- * ruta: routes/jobs.js:25
- * auth: validateJWT
- * status: 200, 400, 401, 404, 500
+ * handler: getOwnedJobStatus — controller/jobs.js:121
+ * ruta: routes/jobs.js:26
+ * auth: validateJWT, checkTokenVersion
+ * status: 200, 400, 401, 404
  */
 export interface GetJobsOwnedByJobIdParams {
   jobId: string;
@@ -4374,9 +4412,9 @@ export interface GetJobsOwnedByJobIdParams {
 
 /**
  * `POST /api/lease/create-lease`
- * handler: createLease — controller/lease.js:5
- * ruta: routes/lease.js:12
- * auth: sin middleware de auth en la ruta
+ * handler: createLease — controller/lease.js:6
+ * ruta: routes/lease.js:14
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se pasa completo a `new Lease()`: los campos son los del esquema `models/Lease.js`
  * status: 201, 500
  */
@@ -4392,11 +4430,11 @@ export interface PostLeaseCreateLeaseBody {
 
 /**
  * `DELETE /api/lease/delete-lease/:id`
- * handler: deleteLease — controller/lease.js:56
- * ruta: routes/lease.js:18
- * auth: sin middleware de auth en la ruta
+ * handler: deleteLease — controller/lease.js:57
+ * ruta: routes/lease.js:20
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 404, 500
+ * status: 201, 404
  */
 export interface DeleteLeaseDeleteLeaseByIdParams {
   id: string;
@@ -4404,9 +4442,9 @@ export interface DeleteLeaseDeleteLeaseByIdParams {
 
 /**
  * `PATCH /api/lease/edit-lease/:id`
- * handler: editLease — controller/lease.js:22
- * ruta: routes/lease.js:15
- * auth: sin middleware de auth en la ruta
+ * handler: editLease — controller/lease.js:23
+ * ruta: routes/lease.js:17
+ * auth: validateJWT, checkTokenVersion
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 404, 500
@@ -4417,9 +4455,9 @@ export interface PatchLeaseEditLeaseByIdParams {
 
 /**
  * `GET /api/lease/lease-list`
- * handler: leaseList — controller/lease.js:80
- * ruta: routes/lease.js:21
- * auth: sin middleware de auth en la ruta
+ * handler: leaseList — controller/lease.js:78
+ * ruta: routes/lease.js:23
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se usa como FILTRO Mongo en `Lease.find()`: cualquier subconjunto de los campos de `models/Lease.js` (`{}` trae todo)
  * status: 201, 500
  */
@@ -4435,9 +4473,9 @@ export interface GetLeaseLeaseListBody {
 
 /**
  * `POST /api/lease/lease-list`
- * handler: leaseList — controller/lease.js:80
- * ruta: routes/lease.js:27
- * auth: sin middleware de auth en la ruta
+ * handler: leaseList — controller/lease.js:78
+ * ruta: routes/lease.js:29
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se usa como FILTRO Mongo en `Lease.find()`: cualquier subconjunto de los campos de `models/Lease.js` (`{}` trae todo)
  * status: 201, 500
  */
@@ -4454,7 +4492,7 @@ export interface PostLeaseLeaseListBody {
 /**
  * `POST /api/nodemailer/assignig-device-notification`
  * handler: assingDeviceNotification — nodeMailer/notifications.js:119
- * ruta: routes/nodeMailer.js:72
+ * ruta: routes/nodeMailer.js:73
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4467,7 +4505,7 @@ export interface PostNodemailerAssignigDeviceNotificationBody {
 /**
  * `POST /api/nodemailer/branding-preview`
  * handler: previewBranding — nodeMailer/brandingPreview.js:130
- * ruta: routes/nodeMailer.js:69
+ * ruta: routes/nodeMailer.js:70
  * auth: validateJWT, checkTokenVersion
  * status: 200, 400, 500
  */
@@ -4479,7 +4517,7 @@ export interface PostNodemailerBrandingPreviewBody {
 /**
  * `POST /api/nodemailer/completed-task-notification`
  * handler: completedTask — nodeMailer/notifications.js:894
- * ruta: routes/nodeMailer.js:204
+ * ruta: routes/nodeMailer.js:222
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
@@ -4488,7 +4526,7 @@ export interface PostNodemailerBrandingPreviewBody {
 /**
  * `POST /api/nodemailer/confirm-returned-device-notification`
  * handler: returningDeviceNotification — nodeMailer/notifications.js:127
- * ruta: routes/nodeMailer.js:75
+ * ruta: routes/nodeMailer.js:76
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4501,8 +4539,8 @@ export interface PostNodemailerConfirmReturnedDeviceNotificationBody {
 /**
  * `POST /api/nodemailer/confirmation-account`
  * handler: confirmationLinkNewConsumerNotification — nodeMailer/notifications.js:286
- * ruta: routes/nodeMailer.js:99
- * auth: sin middleware de auth en la ruta
+ * ruta: routes/nodeMailer.js:100
+ * auth: consumerTokenGate({ subject: (req) => ({ email: req.body?.consumer?.email }) })
  * generado por factory: createQueuedEmailController
  */
 export interface PostNodemailerConfirmationAccountBody {
@@ -4515,7 +4553,7 @@ export interface PostNodemailerConfirmationAccountBody {
 /**
  * `POST /api/nodemailer/consumer-lease-return-device-notification`
  * handler: consumerLeaseEndedDeviceReturnedNotification — nodeMailer/notifications.js:883
- * ruta: routes/nodeMailer.js:182
+ * ruta: routes/nodeMailer.js:198
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4528,7 +4566,7 @@ export interface PostNodemailerConsumerLeaseReturnDeviceNotificationBody {
 /**
  * `POST /api/nodemailer/customize-message-notification`
  * handler: customizeMessage — nodeMailer/notifications.js:926
- * ruta: routes/nodeMailer.js:224
+ * ruta: routes/nodeMailer.js:242
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4542,7 +4580,7 @@ export interface PostNodemailerCustomizeMessageNotificationBody {
 /**
  * `POST /api/nodemailer/customized-notification`
  * handler: customizedEmailNotification — nodeMailer/notifications.js:314
- * ruta: routes/nodeMailer.js:112
+ * ruta: routes/nodeMailer.js:117
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4557,7 +4595,7 @@ export interface PostNodemailerCustomizedNotificationBody {
 /**
  * `POST /api/nodemailer/deposit-collected-notification`
  * handler: captureDepositNotification — nodeMailer/notifications.js:228
- * ruta: routes/nodeMailer.js:84
+ * ruta: routes/nodeMailer.js:85
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4574,7 +4612,7 @@ export interface PostNodemailerDepositCollectedNotificationBody {
 /**
  * `POST /api/nodemailer/deposit-return-notification`
  * handler: cancelDepositNotification — nodeMailer/notifications.js:220
- * ruta: routes/nodeMailer.js:81
+ * ruta: routes/nodeMailer.js:82
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4591,7 +4629,7 @@ export interface PostNodemailerDepositReturnNotificationBody {
 /**
  * `POST /api/nodemailer/device-report-per-transaction`
  * handler: deviceReportPerTransaction — nodeMailer/notifications.js:212
- * ruta: routes/nodeMailer.js:150
+ * ruta: routes/nodeMailer.js:155
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4604,7 +4642,7 @@ export interface PostNodemailerDeviceReportPerTransactionBody {
 /**
  * `POST /api/nodemailer/early-remind-notification`
  * handler: earlierReturningNotification — nodeMailer/notifications.js:242
- * ruta: routes/nodeMailer.js:87
+ * ruta: routes/nodeMailer.js:88
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4615,7 +4653,7 @@ export interface PostNodemailerEarlyRemindNotificationBody {
 /**
  * `POST /api/nodemailer/edit-device-admin`
  * handler: editingDeviceAdminNotification — nodeMailer/notifications.js:258
- * ruta: routes/nodeMailer.js:109
+ * ruta: routes/nodeMailer.js:114
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4626,7 +4664,7 @@ export interface PostNodemailerEditDeviceAdminBody {
 /**
  * `POST /api/nodemailer/event-staff-notification`
  * handler: eventStaffNotification — nodeMailer/notifications.js:250
- * ruta: routes/nodeMailer.js:90
+ * ruta: routes/nodeMailer.js:91
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4639,7 +4677,7 @@ export interface PostNodemailerEventStaffNotificationBody {
 /**
  * `POST /api/nodemailer/events-begin-reminder`
  * handler: eventBeginsReminderNotification — nodeMailer/notifications.js:346
- * ruta: routes/nodeMailer.js:126
+ * ruta: routes/nodeMailer.js:131
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4654,7 +4692,7 @@ export interface PostNodemailerEventsBeginReminderBody {
 /**
  * `POST /api/nodemailer/failed-task-notification`
  * handler: failedTask — nodeMailer/notifications.js:902
- * ruta: routes/nodeMailer.js:207
+ * ruta: routes/nodeMailer.js:225
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
@@ -4663,10 +4701,10 @@ export interface PostNodemailerEventsBeginReminderBody {
 /**
  * `POST /api/nodemailer/feedback-email-notification`
  * handler: devitrakFeedbackEmailNotification — nodeMailer/notifications.js:444
- * ruta: routes/nodeMailer.js:153
+ * ruta: routes/nodeMailer.js:158
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedJobController
- * status: 200, 202, 500
+ * status: 200, 202
  */
 export interface PostNodemailerFeedbackEmailNotificationBody {
   eventID?: string;
@@ -4675,7 +4713,7 @@ export interface PostNodemailerFeedbackEmailNotificationBody {
 /**
  * `POST /api/nodemailer/forcing-revoking-active-session`
  * handler: forcingRevokingActiveSession — nodeMailer/notifications.js:910
- * ruta: routes/nodeMailer.js:210
+ * ruta: routes/nodeMailer.js:228
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4686,7 +4724,7 @@ export interface PostNodemailerForcingRevokingActiveSessionBody {
 /**
  * `POST /api/nodemailer/internal-single-email-notification`
  * handler: internalNotification — nodeMailer/notifications.js:338
- * ruta: routes/nodeMailer.js:123
+ * ruta: routes/nodeMailer.js:128
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4700,7 +4738,7 @@ export interface PostNodemailerInternalSingleEmailNotificationBody {
 /**
  * `POST /api/nodemailer/invoice-notification`
  * handler: chargeInvoice — nodeMailer/notifications.js:378
- * ruta: routes/nodeMailer.js:135
+ * ruta: routes/nodeMailer.js:140
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4716,7 +4754,7 @@ export interface PostNodemailerInvoiceNotificationBody {
 /**
  * `POST /api/nodemailer/leased-equip-staff-notification`
  * handler: itemInfoStaffNotification — nodeMailer/notifications.js:362
- * ruta: routes/nodeMailer.js:132
+ * ruta: routes/nodeMailer.js:137
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4731,7 +4769,7 @@ export interface PostNodemailerLeasedEquipStaffNotificationBody {
 /**
  * `POST /api/nodemailer/liability-contract-consumer-email-notification`
  * handler: liabilityContractConsumerNotification — nodeMailer/notifications.js:583
- * ruta: routes/nodeMailer.js:163
+ * ruta: routes/nodeMailer.js:168
  * auth: attachContractLinkTokens
  * generado por factory: createQueuedEmailController
  */
@@ -4753,7 +4791,7 @@ export interface PostNodemailerLiabilityContractConsumerEmailNotificationBody {
 /**
  * `POST /api/nodemailer/liability-contract-email-notification`
  * handler: liabilityContractStaffNotification — nodeMailer/notifications.js:596
- * ruta: routes/nodeMailer.js:156
+ * ruta: routes/nodeMailer.js:161
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4774,7 +4812,7 @@ export interface PostNodemailerLiabilityContractEmailNotificationBody {
 /**
  * `POST /api/nodemailer/liability-contract-member-email-notification`
  * handler: liabilityContractMemberNotification — nodeMailer/notifications.js:570
- * ruta: routes/nodeMailer.js:170
+ * ruta: routes/nodeMailer.js:175
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4795,7 +4833,7 @@ export interface PostNodemailerLiabilityContractMemberEmailNotificationBody {
 /**
  * `POST /api/nodemailer/login-existing-consumer`
  * handler: loginLinkExistingConsumerNotification — nodeMailer/notifications.js:294
- * ruta: routes/nodeMailer.js:102
+ * ruta: routes/nodeMailer.js:107
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4809,7 +4847,7 @@ export interface PostNodemailerLoginExistingConsumerBody {
 /**
  * `POST /api/nodemailer/lost-device-fee-notification`
  * handler: lostDeviceFeeCollectedNotification — nodeMailer/notifications.js:276
- * ruta: routes/nodeMailer.js:93
+ * ruta: routes/nodeMailer.js:94
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4845,18 +4883,18 @@ export interface PostNodemailerLostDeviceFeeNotificationBody {
 /**
  * `POST /api/nodemailer/massive-event-customer-notification`
  * handler: massiveEventCustomerNotification — nodeMailer/notifications.js:418
- * ruta: routes/nodeMailer.js:144
+ * ruta: routes/nodeMailer.js:149
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedJobController
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 202, 500
+ * status: 200, 202
  */
 
 /**
  * `POST /api/nodemailer/member-device-fee-receipt-notification`
  * handler: memberDeviceFeeReceiptNotification — nodeMailer/notifications.js:195
- * ruta: routes/nodeMailer.js:197
- * auth: validateJWT
+ * ruta: routes/nodeMailer.js:214
+ * auth: validateJWT, checkTokenVersion
  * generado por factory: createQueuedEmailController
  */
 export interface PostNodemailerMemberDeviceFeeReceiptNotificationBody {
@@ -4872,8 +4910,8 @@ export interface PostNodemailerMemberDeviceFeeReceiptNotificationBody {
 /**
  * `POST /api/nodemailer/member-device-incident-notification`
  * handler: memberDeviceIncidentNotification — nodeMailer/notifications.js:177
- * ruta: routes/nodeMailer.js:192
- * auth: validateJWT
+ * ruta: routes/nodeMailer.js:208
+ * auth: validateJWT, checkTokenVersion
  * generado por factory: createQueuedEmailController
  */
 export interface PostNodemailerMemberDeviceIncidentNotificationBody {
@@ -4888,7 +4926,7 @@ export interface PostNodemailerMemberDeviceIncidentNotificationBody {
 /**
  * `POST /api/nodemailer/member-email-notification`
  * handler: memberEmailNotification — nodeMailer/notifications.js:918
- * ruta: routes/nodeMailer.js:213
+ * ruta: routes/nodeMailer.js:231
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4901,7 +4939,7 @@ export interface PostNodemailerMemberEmailNotificationBody {
 /**
  * `POST /api/nodemailer/member-lease-return-device-notification`
  * handler: returningDeviceLeaseMemberNotification — nodeMailer/notifications.js:135
- * ruta: routes/nodeMailer.js:185
+ * ruta: routes/nodeMailer.js:201
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4913,7 +4951,7 @@ export interface PostNodemailerMemberLeaseReturnDeviceNotificationBody {
 /**
  * `POST /api/nodemailer/new_invitation`
  * handler: newUserInvitationNotification — nodeMailer/notifications.js:330
- * ruta: routes/nodeMailer.js:120
+ * ruta: routes/nodeMailer.js:125
  * auth: attachInvitationLink
  * generado por factory: createQueuedEmailController
  */
@@ -4926,7 +4964,7 @@ export interface PostNodemailerNewInvitationBody {
 /**
  * `POST /api/nodemailer/refund-notification`
  * handler: refundInvoice — nodeMailer/notifications.js:386
- * ruta: routes/nodeMailer.js:139
+ * ruta: routes/nodeMailer.js:144
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4944,7 +4982,7 @@ export interface PostNodemailerRefundNotificationBody {
 /**
  * `POST /api/nodemailer/reset-admin-password`
  * handler: linkToResetPassword — nodeMailer/notifications.js:306
- * ruta: routes/nodeMailer.js:106
+ * ruta: routes/nodeMailer.js:111
  * auth: attachPasswordResetLink
  * generado por factory: createQueuedEmailController
  */
@@ -4957,10 +4995,10 @@ export interface PostNodemailerResetAdminPasswordBody {
 /**
  * `POST /api/nodemailer/returned-items-to-renter-notification`
  * handler: returnedItemsToRenterNotification — nodeMailer/notifications.js:684
- * ruta: routes/nodeMailer.js:176
+ * ruta: routes/nodeMailer.js:181
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedJobController
- * status: 200, 202, 500
+ * status: 200, 202
  */
 export interface PostNodemailerReturnedItemsToRenterNotificationBody {
   attachments?: unknown[];
@@ -4971,7 +5009,7 @@ export interface PostNodemailerReturnedItemsToRenterNotificationBody {
 /**
  * `POST /api/nodemailer/send-consumer-app-instructions`
  * handler: eventLinkEvent — nodeMailer/notifications.js:370
- * ruta: routes/nodeMailer.js:141
+ * ruta: routes/nodeMailer.js:146
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -4985,7 +5023,7 @@ export interface PostNodemailerSendConsumerAppInstructionsBody {
 /**
  * `POST /api/nodemailer/single-email-notification`
  * handler: singleEmailNotification — nodeMailer/notifications.js:322
- * ruta: routes/nodeMailer.js:115
+ * ruta: routes/nodeMailer.js:120
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -5000,7 +5038,7 @@ export interface PostNodemailerSingleEmailNotificationBody {
 /**
  * `POST /api/nodemailer/staff_internal_notification`
  * handler: staffInternalNotification — nodeMailer/notifications.js:354
- * ruta: routes/nodeMailer.js:129
+ * ruta: routes/nodeMailer.js:134
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -5016,7 +5054,7 @@ export interface PostNodemailerStaffInternalNotificationBody {
 /**
  * `POST /api/nodemailer/terms-and-conditions-acceptance`
  * handler: termsAndConditionsAcceptanceNotification — nodeMailer/notifications.js:724
- * ruta: routes/nodeMailer.js:179
+ * ruta: routes/nodeMailer.js:184
  * auth: sin middleware de auth en la ruta
  * generado por factory: createQueuedEmailController
  */
@@ -5030,18 +5068,18 @@ export interface PostNodemailerTermsAndConditionsAcceptanceBody {
 /**
  * `POST /api/notificationlog/notification-feed-log`
  * handler: feedNotificationLog — controller/notificationLog.js:10
- * ruta: routes/notificationLog.js:14
- * auth: sin middleware de auth en la ruta
+ * ruta: routes/notificationLog.js:16
+ * auth: validateJWT, checkTokenVersion
  * generado por factory: createQueuedJobController
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 202, 500
+ * status: 200, 202
  */
 
 /**
  * `POST /api/post/new-post`
- * handler: createPost — controller/post.js:4
- * ruta: routes/post.js:16
- * auth: sin middleware de auth en la ruta
+ * handler: createPost — controller/post.js:5
+ * ruta: routes/post.js:19
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se pasa completo a `new Post()`: los campos son los del esquema `models/Post.js`
  * status: 201, 500
  */
@@ -5060,11 +5098,11 @@ export interface PostPostNewPostBody {
 
 /**
  * `DELETE /api/post/post-delete/:id`
- * handler: deletePost — controller/post.js:52
- * ruta: routes/post.js:25
- * auth: sin middleware de auth en la ruta
+ * handler: deletePost — controller/post.js:53
+ * ruta: routes/post.js:35
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201
  */
 export interface DeletePostPostDeleteByIdParams {
   id: string;
@@ -5072,11 +5110,11 @@ export interface DeletePostPostDeleteByIdParams {
 
 /**
  * `PATCH /api/post/post-update/:id`
- * handler: updatePost — controller/post.js:71
- * ruta: routes/post.js:28
- * auth: sin middleware de auth en la ruta
+ * handler: updatePost — controller/post.js:68
+ * ruta: routes/post.js:38
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201
  */
 export interface PatchPostPostUpdateByIdParams {
   id: string;
@@ -5084,9 +5122,9 @@ export interface PatchPostPostUpdateByIdParams {
 
 /**
  * `GET /api/post/posts`
- * handler: postList — controller/post.js:21
- * ruta: routes/post.js:19
- * auth: sin middleware de auth en la ruta
+ * handler: postList — controller/post.js:22
+ * ruta: routes/post.js:22
+ * auth: validateJWT, checkTokenVersion
  * NOTA: el body se usa como FILTRO Mongo en `Post.find()`: cualquier subconjunto de los campos de `models/Post.js` (`{}` trae todo)
  * status: 201, 500
  */
@@ -5105,8 +5143,8 @@ export interface GetPostPostsBody {
 
 /**
  * `POST /api/post/posts`
- * handler: postList — controller/post.js:21
- * ruta: routes/post.js:22
+ * handler: postList — controller/post.js:22
+ * ruta: routes/post.js:25
  * auth: sin middleware de auth en la ruta
  * NOTA: el body se usa como FILTRO Mongo en `Post.find()`: cualquier subconjunto de los campos de `models/Post.js` (`{}` trae todo)
  * status: 201, 500
@@ -5126,10 +5164,10 @@ export interface PostPostPostsBody {
 
 /**
  * `POST /api/receiver/all-transaction-by-event-and-consumer`
- * handler: getAllTransactionByEventAndConsumer — controller/receiver.js:463
- * ruta: routes/receivers.js:134
+ * handler: getAllTransactionByEventAndConsumer — controller/receiver.js:404
+ * ruta: routes/receivers.js:172
  * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * status: 200
  */
 export interface PostReceiverAllTransactionByEventAndConsumerBody {
   company?: Record<string, unknown>;
@@ -5138,11 +5176,11 @@ export interface PostReceiverAllTransactionByEventAndConsumerBody {
 
 /**
  * `POST /api/receiver/create-bulk-item-transaction-in-user`
- * handler: createBulkItemTransactionInUser — controller/receiver.js:429
- * ruta: routes/receivers.js:114
+ * handler: createBulkItemTransactionInUser — controller/receiver.js:377
+ * ruta: routes/receivers.js:152
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * status: 201
  */
 export interface PostReceiverCreateBulkItemTransactionInUserBody {
   company?: Record<string, unknown>;
@@ -5159,11 +5197,11 @@ export interface PostReceiverCreateBulkItemTransactionInUserBody {
 
 /**
  * `POST /api/receiver/delete-bulk-devices-pool`
- * handler: receiverPoolBulkDelete — controller/receiver.js:278
- * ruta: routes/receivers.js:102
+ * handler: receiverPoolBulkDelete — controller/receiver.js:247
+ * ruta: routes/receivers.js:140
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 500
+ * status: 200
  */
 export interface PostReceiverDeleteBulkDevicesPoolBody {
   ids?: unknown[];
@@ -5171,11 +5209,11 @@ export interface PostReceiverDeleteBulkDevicesPoolBody {
 
 /**
  * `DELETE /api/receiver/delete-device-pool/:id`
- * handler: receiverPoolFoundAndDelete — controller/receiver.js:262
- * ruta: routes/receivers.js:99
+ * handler: receiverPoolFoundAndDelete — controller/receiver.js:234
+ * ruta: routes/receivers.js:137
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201
  */
 export interface DeleteReceiverDeleteDevicePoolByIdParams {
   id: string;
@@ -5183,8 +5221,8 @@ export interface DeleteReceiverDeleteDevicePoolByIdParams {
 
 /**
  * `GET /api/receiver/list-receiver-returned-issue`
- * handler: getListOfReceiverReturnedByIssue — controller/receiver.js:353
- * ruta: routes/receivers.js:81
+ * handler: getListOfReceiverReturnedByIssue — controller/receiver.js:314
+ * ruta: routes/receivers.js:131
  * auth: sin middleware de auth en la ruta
  * NOTA: el body se usa como FILTRO Mongo en `ReceiverReturnedStatus.find()`: cualquier subconjunto de los campos de `models/ReceiverReturnedStatus.js` (`{}` trae todo)
  * status: 201, 500
@@ -5203,8 +5241,8 @@ export interface GetReceiverListReceiverReturnedIssueBody {
 
 /**
  * `POST /api/receiver/list-receiver-returned-issue`
- * handler: getListOfReceiverReturnedByIssue — controller/receiver.js:353
- * ruta: routes/receivers.js:84
+ * handler: getListOfReceiverReturnedByIssue — controller/receiver.js:314
+ * ruta: routes/receivers.js:134
  * auth: sin middleware de auth en la ruta
  * NOTA: el body se usa como FILTRO Mongo en `ReceiverReturnedStatus.find()`: cualquier subconjunto de los campos de `models/ReceiverReturnedStatus.js` (`{}` trae todo)
  * status: 201, 500
@@ -5223,11 +5261,11 @@ export interface PostReceiverListReceiverReturnedIssueBody {
 
 /**
  * `POST /api/receiver/receiver-assignation`
- * handler: addReceiverToTransaction — controller/receiver.js:24
- * ruta: routes/receivers.js:36
+ * handler: addReceiverToTransaction — controller/receiver.js:25
+ * ruta: routes/receivers.js:87
  * auth: sin middleware de auth en la ruta
  * NOTA: el body se pasa completo a `new Receivers()`: los campos son los del esquema `models/Receivers.js`
- * status: 201, 500
+ * status: 201
  */
 export interface PostReceiverReceiverAssignationBody {
   active?: boolean;
@@ -5244,11 +5282,11 @@ export interface PostReceiverReceiverAssignationBody {
 
 /**
  * `POST /api/receiver/receiver-assigned-list`
- * handler: listOfAssignedReceiver — controller/receiver.js:294
- * ruta: routes/receivers.js:72
- * auth: sin middleware de auth en la ruta
+ * handler: listOfAssignedReceiver — controller/receiver.js:262
+ * ruta: routes/receivers.js:73
+ * auth: optionalJWT, assignedListLanes
  * NOTA: el body se usa como FILTRO Mongo en `Receivers.find()`: cualquier subconjunto de los campos de `models/Receivers.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201
  */
 export interface PostReceiverReceiverAssignedListBody {
   active?: boolean;
@@ -5264,11 +5302,11 @@ export interface PostReceiverReceiverAssignedListBody {
 
 /**
  * `POST /api/receiver/receiver-assigned-users-list`
- * handler: listOfAssignedReceiverPlusUserInformation — controller/receiver.js:309
- * ruta: routes/receivers.js:75
+ * handler: listOfAssignedReceiverPlusUserInformation — controller/receiver.js:274
+ * ruta: routes/receivers.js:125
  * auth: sin middleware de auth en la ruta
  * NOTA: el body se usa como FILTRO Mongo en `Receivers.find()`: cualquier subconjunto de los campos de `models/Receivers.js` (`{}` trae todo)
- * status: 200, 500
+ * status: 200
  */
 export interface PostReceiverReceiverAssignedUsersListBody {
   active?: boolean;
@@ -5284,10 +5322,10 @@ export interface PostReceiverReceiverAssignedUsersListBody {
 
 /**
  * `POST /api/receiver/receiver-assigned`
- * handler: checkingReceiversAssigned — controller/receiver.js:47
- * ruta: routes/receivers.js:39
+ * handler: checkingReceiversAssigned — controller/receiver.js:44
+ * ruta: routes/receivers.js:90
  * auth: sin middleware de auth en la ruta
- * status: 201, 501
+ * status: 201
  */
 export interface PostReceiverReceiverAssignedBody {
   paymentIntent?: string;
@@ -5295,11 +5333,11 @@ export interface PostReceiverReceiverAssignedBody {
 
 /**
  * `DELETE /api/receiver/receiver-pool-device/:id`
- * handler: receiverPoolFoundAndDelete — controller/receiver.js:262
- * ruta: routes/receivers.js:105
+ * handler: receiverPoolFoundAndDelete — controller/receiver.js:234
+ * ruta: routes/receivers.js:143
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201
  */
 export interface DeleteReceiverReceiverPoolDeviceByIdParams {
   id: string;
@@ -5307,11 +5345,11 @@ export interface DeleteReceiverReceiverPoolDeviceByIdParams {
 
 /**
  * `GET /api/receiver/receiver-pool-list`
- * handler: getListOfItemsInEventPool — controller/receiver.js:177
- * ruta: routes/receivers.js:69
+ * handler: getListOfItemsInEventPool — controller/receiver.js:159
+ * ruta: routes/receivers.js:122
  * auth: sin middleware de auth en la ruta
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
- * status: 200, 500
+ * status: 200
  */
 export interface GetReceiverReceiverPoolListBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -5320,11 +5358,11 @@ export interface GetReceiverReceiverPoolListBody {
 
 /**
  * `POST /api/receiver/receiver-pool-list`
- * handler: receiverPoolList — controller/receiver.js:245
- * ruta: routes/receivers.js:66
+ * handler: receiverPoolList — controller/receiver.js:220
+ * ruta: routes/receivers.js:119
  * auth: sin middleware de auth en la ruta
  * NOTA: el body se usa como FILTRO Mongo en `ReceiversPool.find()`: cualquier subconjunto de los campos de `models/ReceiversPool.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201
  */
 export interface PostReceiverReceiverPoolListBody {
   activity?: boolean;
@@ -5340,34 +5378,21 @@ export interface PostReceiverReceiverPoolListBody {
 
 /**
  * `PATCH /api/receiver/receiver-returned-issue/:id`
- * handler: updateIssueDevice — controller/receiver.js:368
- * ruta: routes/receivers.js:63
+ * handler: updateIssueDevice — controller/receiver.js:329
+ * ruta: routes/receivers.js:116
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201
  */
 export interface PatchReceiverReceiverReturnedIssueByIdParams {
   id: string;
 }
 
 /**
- * `PATCH /api/receiver/receiver-returned-issue/:id`
- * handler: updateIssueDevice — controller/receiver.js:368
- * ruta: routes/receivers.js:96
- * auth: sin middleware de auth en la ruta
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
- */
-export interface PatchReceiverReceiverReturnedIssueById2Params {
-  id: string;
-}
-
-/**
  * `POST /api/receiver/receiver-returned-issue`
- * handler: trackReturnedReceiverWithIssue — controller/receiver.js:337
- * ruta: routes/receivers.js:48
+ * handler: trackReturnedReceiverWithIssue — controller/receiver.js:298
+ * ruta: routes/receivers.js:101
  * auth: sin middleware de auth en la ruta
  * NOTA: el body se pasa completo a `new ReceiverReturnedStatus()`: los campos son los del esquema `models/ReceiverReturnedStatus.js`
  * status: 201, 500
@@ -5386,63 +5411,31 @@ export interface PostReceiverReceiverReturnedIssueBody {
 
 /**
  * `PATCH /api/receiver/receiver-update/:id`
- * handler: udpateReceiverStatus — controller/receiver.js:99
- * ruta: routes/receivers.js:54
+ * handler: udpateReceiverStatus — controller/receiver.js:90
+ * ruta: routes/receivers.js:107
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 201, 404
  */
-export interface PatchReceiverReceiverUpdateByIdBody {
-  device?: Record<string, unknown>;
-  id?: string;
-}
-
-/**
- * `PATCH /api/receiver/receiver-update/:id`
- * handler: udpateReceiverStatus — controller/receiver.js:99
- * ruta: routes/receivers.js:90
- * auth: sin middleware de auth en la ruta
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
- */
-export interface PatchReceiverReceiverUpdateById2Body {
-  device?: Record<string, unknown>;
-  id?: string;
-}
 
 /**
  * `PUT /api/receiver/receiver-update/:id`
- * handler: udpateReceiverStatus — controller/receiver.js:99
- * ruta: routes/receivers.js:51
+ * handler: udpateReceiverStatus — controller/receiver.js:90
+ * ruta: routes/receivers.js:104
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 201, 404
  */
-export interface PutReceiverReceiverUpdateByIdBody {
-  device?: Record<string, unknown>;
-  id?: string;
-}
-
-/**
- * `PUT /api/receiver/receiver-update/:id`
- * handler: udpateReceiverStatus — controller/receiver.js:99
- * ruta: routes/receivers.js:87
- * auth: sin middleware de auth en la ruta
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
- */
-export interface PutReceiverReceiverUpdateById2Body {
-  device?: Record<string, unknown>;
-  id?: string;
-}
 
 /**
  * `POST /api/receiver/receivers-pool-bulk`
- * handler: poolReceiversBulk — controller/receiver.js:162
- * ruta: routes/receivers.js:45
- * auth: sin middleware de auth en la ruta
+ * handler: poolReceiversBulk — controller/receiver.js:146
+ * ruta: routes/receivers.js:98
+ * auth: requireBodyCompanyMembership("company")
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * status: 201
  */
 export interface PostReceiverReceiversPoolBulkBody {
   activity?: string;
@@ -5457,11 +5450,11 @@ export interface PostReceiverReceiversPoolBulkBody {
 
 /**
  * `PATCH /api/receiver/receivers-pool-update-bulk`
- * handler: updateBulkItemDataInPool — controller/receiver.js:384
- * ruta: routes/receivers.js:60
+ * handler: updateBulkItemDataInPool — controller/receiver.js:342
+ * ruta: routes/receivers.js:113
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * status: 201
  */
 export interface PatchReceiverReceiversPoolUpdateBulkBody {
   activity?: string;
@@ -5474,12 +5467,12 @@ export interface PatchReceiverReceiversPoolUpdateBulkBody {
 
 /**
  * `PATCH /api/receiver/receivers-pool-update/:id`
- * handler: updatePoolReceivers — controller/receiver.js:229
- * ruta: routes/receivers.js:57
+ * handler: updatePoolReceivers — controller/receiver.js:207
+ * ruta: routes/receivers.js:110
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201
  */
 export interface PatchReceiverReceiversPoolUpdateByIdParams {
   id: string;
@@ -5487,11 +5480,11 @@ export interface PatchReceiverReceiversPoolUpdateByIdParams {
 
 /**
  * `POST /api/receiver/receivers-pool`
- * handler: poolReceivers — controller/receiver.js:145
- * ruta: routes/receivers.js:42
- * auth: sin middleware de auth en la ruta
+ * handler: poolReceivers — controller/receiver.js:133
+ * ruta: routes/receivers.js:95
+ * auth: requireBodyCompanyMembership("company")
  * NOTA: el body se pasa completo a `new ReceiversPool()`: los campos son los del esquema `models/ReceiversPool.js`
- * status: 201, 500
+ * status: 201
  */
 export interface PostReceiverReceiversPoolBody {
   activity?: boolean;
@@ -5507,11 +5500,11 @@ export interface PostReceiverReceiversPoolBody {
 
 /**
  * `DELETE /api/receiver/remove-transaction/:id`
- * handler: removingItemFromTransaction — controller/receiver.js:446
- * ruta: routes/receivers.js:120
+ * handler: removingItemFromTransaction — controller/receiver.js:390
+ * ruta: routes/receivers.js:158
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 200, 500
+ * status: 200
  */
 export interface DeleteReceiverRemoveTransactionByIdParams {
   id: string;
@@ -5519,11 +5512,11 @@ export interface DeleteReceiverRemoveTransactionByIdParams {
 
 /**
  * `PATCH /api/receiver/transaction-all-items-returned-at-once`
- * handler: updateBulkItemsInTransactionPerUserAtOnce — controller/receiver.js:415
- * ruta: routes/receivers.js:129
+ * handler: updateBulkItemsInTransactionPerUserAtOnce — controller/receiver.js:366
+ * ruta: routes/receivers.js:167
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * status: 201
  */
 export interface PatchReceiverTransactionAllItemsReturnedAtOnceBody {
   device?: Record<string, unknown>;
@@ -5532,11 +5525,11 @@ export interface PatchReceiverTransactionAllItemsReturnedAtOnceBody {
 
 /**
  * `PATCH /api/receiver/transaction-return-all-items-in-pool`
- * handler: returnAllItemsInTransactionInPool — controller/receiver.js:401
- * ruta: routes/receivers.js:123
+ * handler: returnAllItemsInTransactionInPool — controller/receiver.js:355
+ * ruta: routes/receivers.js:161
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * status: 201
  */
 export interface PatchReceiverTransactionReturnAllItemsInPoolBody {
   activity?: string;
@@ -5547,11 +5540,11 @@ export interface PatchReceiverTransactionReturnAllItemsInPoolBody {
 
 /**
  * `PATCH /api/receiver/update-bulk-items-in-pool`
- * handler: updateBulkItemsInPool — controller/receiver.js:131
- * ruta: routes/receivers.js:111
+ * handler: updateBulkItemsInPool — controller/receiver.js:122
+ * ruta: routes/receivers.js:149
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * status: 201
  */
 export interface PatchReceiverUpdateBulkItemsInPoolBody {
   activity?: string;
@@ -5562,11 +5555,11 @@ export interface PatchReceiverUpdateBulkItemsInPoolBody {
 
 /**
  * `PATCH /api/receiver/update-bulk-items-in-transaction`
- * handler: updateBulkItemsInTransaction — controller/receiver.js:117
- * ruta: routes/receivers.js:108
+ * handler: updateBulkItemsInTransaction — controller/receiver.js:111
+ * ruta: routes/receivers.js:146
  * auth: sin middleware de auth en la ruta
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 201, 500
+ * status: 201
  */
 export interface PatchReceiverUpdateBulkItemsInTransactionBody {
   device?: Record<string, unknown>;
@@ -5575,19 +5568,19 @@ export interface PatchReceiverUpdateBulkItemsInTransactionBody {
 
 /**
  * `POST /api/registration/accept-invitation`
- * handler: acceptInvitation — controller/registration.js:517
- * ruta: routes/registration.js:45
+ * handler: acceptInvitation — controller/registration.js:531
+ * ruta: routes/registration.js:46
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 400, 404, 409, 500
+ * status: 400, 403, 404, 409
  */
 
 /**
  * `POST /api/registration/add-company`
- * handler: registerExistingUserNewCompany — controller/registration.js:302
- * ruta: routes/registration.js:30
- * auth: check("company.company_name", "company.company_name es requerido").not().isEmpty(), check("company.website", "company.website es requerido").not().isEmpty(), validateFields
- * status: 201, 400, 404, 500
+ * handler: registerExistingUserNewCompany — controller/registration.js:320
+ * ruta: routes/registration.js:31
+ * auth: check("company.company_name", "company.company_name es requerido").isString().not().isEmpty(), check("company.website", "company.website es requerido").not().isEmpty(), validateFields
+ * status: 201, 400, 404
  */
 export interface PostRegistrationAddCompanyBody {
   company: Record<string, unknown>;
@@ -5596,10 +5589,10 @@ export interface PostRegistrationAddCompanyBody {
 
 /**
  * `POST /api/registration/new`
- * handler: registerNewUserAndCompany — controller/registration.js:147
- * ruta: routes/registration.js:14
- * auth: check("user.lastName", "user.lastName es requerido").not().isEmpty(), check("user.email", "user.email debe ser un email válido").isEmail(), check("user.password", "user.password debe tener al menos 6 caracteres").isLength({ min: 6 }), check("company.company_name", "company.company_name es requerido").not().isEmpty(), check("company.website", "company.website es requerido").not().isEmpty(), validateFields
- * status: 201, 400, 500
+ * handler: registerNewUserAndCompany — controller/registration.js:153
+ * ruta: routes/registration.js:15
+ * auth: check("user.lastName", "user.lastName es requerido").not().isEmpty(), check("user.email", "user.email debe ser un email válido").isEmail(), check("user.password", passwordPolicyMessage).custom(isAcceptablePassword), check("company.company_name", "company.company_name es requerido").isString().not().isEmpty(), check("company.website", "company.website es requerido").not().isEmpty(), validateFields
+ * status: 201, 400
  */
 export interface PostRegistrationNewBody {
   company: Record<string, unknown>;
@@ -5609,10 +5602,10 @@ export interface PostRegistrationNewBody {
 
 /**
  * `POST /api/school/consent/list`
- * handler: listCompanyConsents — mysql/controllers/school.js:1254
+ * handler: listCompanyConsents — mysql/controllers/school.js:1255
  * ruta: mysql/routes/school.js:106
  * auth: canRead
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostSchoolConsentListBody {
   company_id: number;
@@ -5623,11 +5616,11 @@ export interface PostSchoolConsentListBody {
 
 /**
  * `POST /api/school/consent/public/respond`
- * handler: publicRespondConsent — mysql/controllers/school.js:1149
+ * handler: publicRespondConsent — mysql/controllers/school.js:1150
  * ruta: mysql/routes/school.js:89
  * auth: sin middleware de auth en la ruta
  * headers: user-agent
- * status: 200, 400, 404, 410, 500
+ * status: 200, 400, 404, 410
  */
 export interface PostSchoolConsentPublicRespondBody {
   decision?: string;
@@ -5637,7 +5630,7 @@ export interface PostSchoolConsentPublicRespondBody {
 
 /**
  * `POST /api/school/consent/public/retrieve`
- * handler: publicRetrieveConsent — mysql/controllers/school.js:984
+ * handler: publicRetrieveConsent — mysql/controllers/school.js:985
  * ruta: mysql/routes/school.js:88
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
@@ -5646,10 +5639,10 @@ export interface PostSchoolConsentPublicRespondBody {
 
 /**
  * `POST /api/school/consent/record`
- * handler: recordConsent — mysql/controllers/school.js:703
+ * handler: recordConsent — mysql/controllers/school.js:704
  * ruta: mysql/routes/school.js:85
  * auth: canCreate
- * status: 200, 201, 400, 404, 500
+ * status: 200, 201, 400, 404
  */
 export interface PostSchoolConsentRecordBody {
   company_id: number;
@@ -5664,10 +5657,10 @@ export interface PostSchoolConsentRecordBody {
 
 /**
  * `POST /api/school/consent/request`
- * handler: requestConsent — mysql/controllers/school.js:748
+ * handler: requestConsent — mysql/controllers/school.js:749
  * ruta: mysql/routes/school.js:86
  * auth: canCreate
- * status: 201, 400, 404, 422, 500
+ * status: 201, 400, 404, 422
  */
 export interface PostSchoolConsentRequestBody {
   company_id: number;
@@ -5679,10 +5672,10 @@ export interface PostSchoolConsentRequestBody {
 
 /**
  * `POST /api/school/consent/resend`
- * handler: resendConsent — mysql/controllers/school.js:885
+ * handler: resendConsent — mysql/controllers/school.js:886
  * ruta: mysql/routes/school.js:87
  * auth: canCreate
- * status: 200, 400, 404, 409, 422, 500
+ * status: 200, 400, 404, 409, 422
  */
 export interface PostSchoolConsentResendBody {
   company_id?: number;
@@ -5693,10 +5686,10 @@ export interface PostSchoolConsentResendBody {
 
 /**
  * `POST /api/school/consent/status`
- * handler: consentStatus — mysql/controllers/school.js:1334
+ * handler: consentStatus — mysql/controllers/school.js:1335
  * ruta: mysql/routes/school.js:107
  * auth: canRead
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostSchoolConsentStatusBody {
   company_id: number;
@@ -5706,10 +5699,10 @@ export interface PostSchoolConsentStatusBody {
 
 /**
  * `POST /api/school/consent`
- * handler: listMemberConsents — mysql/controllers/school.js:1206
+ * handler: listMemberConsents — mysql/controllers/school.js:1207
  * ruta: mysql/routes/school.js:104
  * auth: canRead
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostSchoolConsentBody {
   company_id: number;
@@ -5718,10 +5711,10 @@ export interface PostSchoolConsentBody {
 
 /**
  * `POST /api/school/dashboard`
- * handler: schoolDashboard — mysql/controllers/school.js:76
+ * handler: schoolDashboard — mysql/controllers/school.js:77
  * ruta: mysql/routes/school.js:69
  * auth: canRead
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostSchoolDashboardBody {
   company_id: number;
@@ -5729,7 +5722,7 @@ export interface PostSchoolDashboardBody {
 
 /**
  * `POST /api/school/event-invitations/confirm`
- * handler: confirmEventInvitation — controller/eventInvitation.js:276
+ * handler: confirmEventInvitation — controller/eventInvitation.js:365
  * ruta: mysql/routes/school.js:102
  * auth: publicInvitationRateLimit
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
@@ -5738,7 +5731,7 @@ export interface PostSchoolDashboardBody {
 
 /**
  * `POST /api/school/event-invitations/response`
- * handler: recordEventInvitationResponse — controller/eventInvitation.js:372
+ * handler: recordEventInvitationResponse — controller/eventInvitation.js:461
  * ruta: mysql/routes/school.js:103
  * auth: publicInvitationRateLimit
  * status: 201, 400, 401, 404
@@ -5756,7 +5749,7 @@ export interface PostSchoolEventInvitationsResponseBody {
 
 /**
  * `POST /api/school/event-invitations/send`
- * handler: sendEventInvitations — controller/eventInvitation.js:163
+ * handler: sendEventInvitations — controller/eventInvitation.js:236
  * ruta: mysql/routes/school.js:95
  * auth: validateJWT, checkTokenVersion, authorizePermission("member", "create")
  * status: 200, 400, 404, 500
@@ -5769,10 +5762,10 @@ export interface PostSchoolEventInvitationsSendBody {
 
 /**
  * `POST /api/school/guardians/add`
- * handler: addStudentGuardian — mysql/controllers/school.js:498
+ * handler: addStudentGuardian — mysql/controllers/school.js:499
  * ruta: mysql/routes/school.js:78
  * auth: canCreate
- * status: 200, 201, 400, 404, 500
+ * status: 200, 201, 400, 404
  */
 export interface PostSchoolGuardiansAddBody {
   company_id: number;
@@ -5788,10 +5781,10 @@ export interface PostSchoolGuardiansAddBody {
 
 /**
  * `POST /api/school/guardians/search`
- * handler: searchGuardians — mysql/controllers/school.js:603
+ * handler: searchGuardians — mysql/controllers/school.js:604
  * ruta: mysql/routes/school.js:81
  * auth: canRead
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostSchoolGuardiansSearchBody {
   company_id: number;
@@ -5802,10 +5795,10 @@ export interface PostSchoolGuardiansSearchBody {
 
 /**
  * `POST /api/school/guardians`
- * handler: listStudentGuardians — mysql/controllers/school.js:465
+ * handler: listStudentGuardians — mysql/controllers/school.js:466
  * ruta: mysql/routes/school.js:75
  * auth: canRead
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostSchoolGuardiansBody {
   company_id: number;
@@ -5814,11 +5807,11 @@ export interface PostSchoolGuardiansBody {
 
 /**
  * `POST /api/school/reminders/resume`
- * handler: resumeLeaseReminders — mysql/controllers/school.js:1513
+ * handler: resumeLeaseReminders — mysql/controllers/school.js:1514
  * ruta: mysql/routes/school.js:120
  * auth: canUpdate
  * generado por factory: setLeaseReminders
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PostSchoolRemindersResumeBody {
   company_id?: number;
@@ -5828,11 +5821,11 @@ export interface PostSchoolRemindersResumeBody {
 
 /**
  * `POST /api/school/reminders/stop`
- * handler: stopLeaseReminders — mysql/controllers/school.js:1512
+ * handler: stopLeaseReminders — mysql/controllers/school.js:1513
  * ruta: mysql/routes/school.js:119
  * auth: canUpdate
  * generado por factory: setLeaseReminders
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PostSchoolRemindersStopBody {
   company_id?: number;
@@ -5842,10 +5835,10 @@ export interface PostSchoolRemindersStopBody {
 
 /**
  * `POST /api/school/roster`
- * handler: schoolRoster — mysql/controllers/school.js:107
+ * handler: schoolRoster — mysql/controllers/school.js:108
  * ruta: mysql/routes/school.js:72
  * auth: canRead
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostSchoolRosterBody {
   company_id: number;
@@ -5855,10 +5848,10 @@ export interface PostSchoolRosterBody {
 
 /**
  * `POST /api/school/settings/consent-enforcement`
- * handler: setConsentEnforcement — mysql/controllers/school.js:1423
+ * handler: setConsentEnforcement — mysql/controllers/school.js:1424
  * ruta: mysql/routes/school.js:111
  * auth: canUpdate
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostSchoolSettingsConsentEnforcementBody {
   company_id: number;
@@ -5870,10 +5863,10 @@ export interface PostSchoolSettingsConsentEnforcementBody {
 
 /**
  * `POST /api/school/settings`
- * handler: getSchoolSettings — mysql/controllers/school.js:1381
+ * handler: getSchoolSettings — mysql/controllers/school.js:1382
  * ruta: mysql/routes/school.js:110
  * auth: canRead
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostSchoolSettingsBody {
   company_id: number;
@@ -5881,10 +5874,10 @@ export interface PostSchoolSettingsBody {
 
 /**
  * `POST /api/school/student/access-log`
- * handler: studentAccessLog — mysql/controllers/school.js:430
+ * handler: studentAccessLog — mysql/controllers/school.js:431
  * ruta: mysql/routes/school.js:116
  * auth: canRead
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostSchoolStudentAccessLogBody {
   company_id?: number;
@@ -5894,10 +5887,10 @@ export interface PostSchoolStudentAccessLogBody {
 
 /**
  * `POST /api/school/student/erase`
- * handler: studentErase — mysql/controllers/school.js:370
+ * handler: studentErase — mysql/controllers/school.js:371
  * ruta: mysql/routes/school.js:115
  * auth: canUpdate
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PostSchoolStudentEraseBody {
   company_id?: number;
@@ -5906,10 +5899,10 @@ export interface PostSchoolStudentEraseBody {
 
 /**
  * `POST /api/school/student/export`
- * handler: studentExport — mysql/controllers/school.js:191
+ * handler: studentExport — mysql/controllers/school.js:192
  * ruta: mysql/routes/school.js:114
  * auth: canRead
- * status: 200, 400, 404, 500
+ * status: 200, 400, 404
  */
 export interface PostSchoolStudentExportBody {
   company_id?: number;
@@ -5918,10 +5911,10 @@ export interface PostSchoolStudentExportBody {
 
 /**
  * `GET /api/search/advance_searching_query`
- * handler: advanceSearchingQuery — controller/search.js:2858
- * ruta: routes/search.js:37
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: advanceSearchingQuery — controller/search.js:2840
+ * ruta: routes/search.js:39
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface GetSearchAdvanceSearchingQueryQuery {
   brand: string;
@@ -5936,10 +5929,10 @@ export interface GetSearchAdvanceSearchingQueryQuery {
 
 /**
  * `GET /api/search/searching_consumer`
- * handler: moreConsumer — controller/search.js:979
- * ruta: routes/search.js:22
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: moreConsumer — controller/search.js:977
+ * ruta: routes/search.js:24
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface GetSearchSearchingConsumerQuery {
   company: Record<string, unknown>;
@@ -5949,10 +5942,10 @@ export interface GetSearchSearchingConsumerQuery {
 
 /**
  * `GET /api/search/searching_device_transaction`
- * handler: moreDeviceTransaction — controller/search.js:1085
- * ruta: routes/search.js:31
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: moreDeviceTransaction — controller/search.js:1070
+ * ruta: routes/search.js:33
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface GetSearchSearchingDeviceTransactionQuery {
   company: Record<string, unknown>;
@@ -5962,10 +5955,10 @@ export interface GetSearchSearchingDeviceTransactionQuery {
 
 /**
  * `GET /api/search/searching_events`
- * handler: moreEvents — controller/search.js:1036
- * ruta: routes/search.js:25
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: moreEvents — controller/search.js:1027
+ * ruta: routes/search.js:27
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface GetSearchSearchingEventsQuery {
   company: Record<string, unknown>;
@@ -5975,10 +5968,10 @@ export interface GetSearchSearchingEventsQuery {
 
 /**
  * `GET /api/search/searching_`
- * handler: searching — controller/search.js:837
- * ruta: routes/search.js:19
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: searching — controller/search.js:838
+ * ruta: routes/search.js:21
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface GetSearchSearchingQuery {
   category: string;
@@ -5989,10 +5982,10 @@ export interface GetSearchSearchingQuery {
 
 /**
  * `GET /api/search/searching_previous_consumer`
- * handler: previousConsumer — controller/search.js:1000
- * ruta: routes/search.js:34
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: previousConsumer — controller/search.js:995
+ * ruta: routes/search.js:36
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface GetSearchSearchingPreviousConsumerQuery {
   company: Record<string, unknown>;
@@ -6002,10 +5995,10 @@ export interface GetSearchSearchingPreviousConsumerQuery {
 
 /**
  * `GET /api/search/searching_staff`
- * handler: moreStaff — controller/search.js:1061
- * ruta: routes/search.js:28
- * auth: sin middleware de auth en la ruta
- * status: 200, 500
+ * handler: moreStaff — controller/search.js:1049
+ * ruta: routes/search.js:30
+ * auth: validateJWT, checkTokenVersion
+ * status: 200
  */
 export interface GetSearchSearchingStaffQuery {
   employees: string;
@@ -6016,8 +6009,8 @@ export interface GetSearchSearchingStaffQuery {
 /**
  * `GET /api/staff-activity-log`
  * handler: getStaffActivityLogs — controller/staffActivityLog.js:228
- * ruta: routes/staffActivityLog.js:9
- * auth: validateJWT
+ * ruta: routes/staffActivityLog.js:10
+ * auth: validateJWT, checkTokenVersion
  * generado por factory: createGetStaffActivityLogs
  * status: 403, 404, 500
  */
@@ -6042,8 +6035,8 @@ export interface GetStaffActivityLogQuery {
 
 /**
  * `POST /api/staff/__staff-search`
- * handler: searchStaffByEmail — controller/admin.js:863
- * ruta: routes/staff.js:49
+ * handler: searchStaffByEmail — controller/admin.js:1226
+ * ruta: routes/staff.js:52
  * auth: sin middleware de auth en la ruta
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 201, 400, 500
@@ -6051,30 +6044,41 @@ export interface GetStaffActivityLogQuery {
 
 /**
  * `GET /api/staff/admin-users`
- * handler: displayAllAdminUser — controller/admin.js:935
- * ruta: routes/staff.js:19
+ * handler: displayAllAdminUser — controller/admin.js:1311
+ * ruta: routes/staff.js:22
  * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("staff", "read")
  * NOTA: el body se usa como FILTRO Mongo en `AdminUser.find()`: cualquier subconjunto de los campos de `models/AdminUser.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201
  */
 export interface GetStaffAdminUsersBody {
   active?: boolean;
   agreedPlatformConditions?: boolean;
   companiesAssigned?: unknown[];
   dailySummaries?: string;
+  deactivatedAt?: string;
+  deactivatedReason?: string;
   email?: string;
   emailNotifications?: Record<string, unknown>;
   eventReminder?: string;
   imageProfile?: string;
+  lastFailedLoginAt?: string;
+  lastLoginAt?: string;
+  lastLoginIp?: string;
+  lastLoginUserAgent?: string;
   lastName?: string;
+  loginCount?: number;
   mfaEnabled?: boolean;
+  mfaRecoveryCodes?: Record<string, unknown>;
+  mfaResetPending?: boolean;
   mfaSecret?: Record<string, unknown>;
   multipleCompanies?: boolean;
   name?: string;
   online?: boolean;
   password?: string;
+  passwordChangedAt?: string;
   phone?: string;
   platform_observer?: boolean;
+  reactivatedAt?: string;
   role?: string;
   role_type?: string;
   subscriptionRenewals?: string;
@@ -6084,30 +6088,41 @@ export interface GetStaffAdminUsersBody {
 
 /**
  * `POST /api/staff/admin-users`
- * handler: displayAllAdminUser — controller/admin.js:935
- * ruta: routes/staff.js:22
+ * handler: displayAllAdminUser — controller/admin.js:1311
+ * ruta: routes/staff.js:25
  * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("staff", "read")
  * NOTA: el body se usa como FILTRO Mongo en `AdminUser.find()`: cualquier subconjunto de los campos de `models/AdminUser.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201
  */
 export interface PostStaffAdminUsersBody {
   active?: boolean;
   agreedPlatformConditions?: boolean;
   companiesAssigned?: unknown[];
   dailySummaries?: string;
+  deactivatedAt?: string;
+  deactivatedReason?: string;
   email?: string;
   emailNotifications?: Record<string, unknown>;
   eventReminder?: string;
   imageProfile?: string;
+  lastFailedLoginAt?: string;
+  lastLoginAt?: string;
+  lastLoginIp?: string;
+  lastLoginUserAgent?: string;
   lastName?: string;
+  loginCount?: number;
   mfaEnabled?: boolean;
+  mfaRecoveryCodes?: Record<string, unknown>;
+  mfaResetPending?: boolean;
   mfaSecret?: Record<string, unknown>;
   multipleCompanies?: boolean;
   name?: string;
   online?: boolean;
   password?: string;
+  passwordChangedAt?: string;
   phone?: string;
   platform_observer?: boolean;
+  reactivatedAt?: string;
   role?: string;
   role_type?: string;
   subscriptionRenewals?: string;
@@ -6117,9 +6132,9 @@ export interface PostStaffAdminUsersBody {
 
 /**
  * `GET /api/staff/consumers/search`
- * handler: searchCustomerByParameters — controller/stripe.js:1072
- * ruta: routes/staff.js:44
- * auth: sin middleware de auth en la ruta
+ * handler: searchCustomerByParameters — controller/stripe.js:1015
+ * ruta: routes/staff.js:47
+ * auth: validateJWT, checkTokenVersion
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
  * status: 201, 500
  */
@@ -6130,21 +6145,24 @@ export interface GetStaffConsumersSearchBody {
 
 /**
  * `PATCH /api/staff/edit-admin/:id`
- * handler: editOtherAdminUser — controller/admin.js:587
- * ruta: routes/staff.js:41
+ * handler: editOtherAdminUser — controller/admin.js:887
+ * ruta: routes/staff.js:44
  * auth: validateJWT, checkTokenVersion, selfOrStaffUpdate
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 500
+ * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
+ * status: 400, 403, 404
  */
+export interface PatchStaffEditAdminByIdBody {
+  /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
+  [key: string]: unknown;
+}
 export interface PatchStaffEditAdminByIdParams {
   id: string;
 }
 
 /**
  * `POST /api/staff/force-logout`
- * handler: forceEndSession — controller/admin.js:1119
- * ruta: routes/staff.js:63
+ * handler: forceEndSession — controller/admin.js:1689
+ * ruta: routes/staff.js:67
  * auth: tokenIfPresent
  * status: 200, 400, 403, 404, 500
  */
@@ -6154,10 +6172,10 @@ export interface PostStaffForceLogoutBody {
 
 /**
  * `POST /api/stripe/account_link`
- * handler: stripeAccountLink — controller/stripe.js:124
- * ruta: routes/stripe.js:116
+ * handler: stripeAccountLink — controller/stripe.js:123
+ * ruta: routes/stripe.js:169
  * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * status: 201
  */
 export interface PostStripeAccountLinkBody {
   connectedAccountId?: string;
@@ -6166,9 +6184,9 @@ export interface PostStripeAccountLinkBody {
 
 /**
  * `POST /api/stripe/account_sessions`
- * handler: stripeAccountSession — controller/stripe.js:149
- * ruta: routes/stripe.js:119
- * auth: sin middleware de auth en la ruta
+ * handler: stripeAccountSession — controller/stripe.js:145
+ * ruta: routes/stripe.js:172
+ * auth: requireSession, ownsBodyConnectedAccount
  * status: 201, 500
  */
 export interface PostStripeAccountSessionsBody {
@@ -6177,8 +6195,8 @@ export interface PostStripeAccountSessionsBody {
 
 /**
  * `POST /api/stripe/accounts`
- * handler: stripeAccountCreate — controller/stripe.js:65
- * ruta: routes/stripe.js:113
+ * handler: stripeAccountCreate — controller/stripe.js:64
+ * ruta: routes/stripe.js:166
  * auth: sin middleware de auth en la ruta
  * status: 201, 500
  */
@@ -6189,10 +6207,10 @@ export interface PostStripeAccountsBody {
 
 /**
  * `POST /api/stripe/cancel/subscriptions/:id`
- * handler: updateCancelSubscription — controller/stripe.js:605
- * ruta: routes/stripe.js:205
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: updateCancelSubscription — controller/stripe.js:597
+ * ruta: routes/stripe.js:290
+ * auth: requireSession, ownsParamSubscription
+ * status: 201
  */
 export interface PostStripeCancelSubscriptionsByIdBody {
   cancelAtPeriodEnd?: string;
@@ -6204,12 +6222,12 @@ export interface PostStripeCancelSubscriptionsByIdParams {
 
 /**
  * `POST /api/stripe/company-account-stripe/update`
- * handler: stripeCompanyAccountUpdate — controller/stripe.js:273
- * ruta: routes/stripe.js:311
- * auth: sin middleware de auth en la ruta
+ * handler: stripeCompanyAccountUpdate — controller/stripe.js:269
+ * ruta: routes/stripe.js:423
+ * auth: requireSession, ownsBodyConnectedAccount
  * NOTA: rest-spread `...updateData`: acepta campos extra
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 400, 500
+ * status: 200, 400
  */
 export interface PostStripeCompanyAccountStripeUpdateBody {
   connectedAccountId?: string;
@@ -6217,10 +6235,10 @@ export interface PostStripeCompanyAccountStripeUpdateBody {
 
 /**
  * `POST /api/stripe/company-account-stripe`
- * handler: stripeCompanyAccountFound — controller/stripe.js:1037
- * ruta: routes/stripe.js:196
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: stripeCompanyAccountFound — controller/stripe.js:986
+ * ruta: routes/stripe.js:273
+ * auth: validateFields
+ * status: 201
  */
 export interface PostStripeCompanyAccountStripeBody {
   company?: Record<string, unknown>;
@@ -6228,10 +6246,10 @@ export interface PostStripeCompanyAccountStripeBody {
 
 /**
  * `POST /api/stripe/create-payment-intent-customized`
- * handler: stripePaymentIntentCustomized — controller/stripe.js:369
- * ruta: routes/stripe.js:130
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: stripePaymentIntentCustomized — controller/stripe.js:365
+ * ruta: routes/stripe.js:186
+ * auth: consumerTokenGate({ subject: (req) => ({ email: req.body?.receipt_email }) })
+ * status: 201
  */
 export interface PostStripeCreatePaymentIntentCustomizedBody {
   receipt_email?: string;
@@ -6240,10 +6258,10 @@ export interface PostStripeCreatePaymentIntentCustomizedBody {
 
 /**
  * `POST /api/stripe/create-payment-intent-subscription`
- * handler: stripePaymentIntentSubscription — controller/stripe.js:395
- * ruta: routes/stripe.js:133
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: stripePaymentIntentSubscription — controller/stripe.js:394
+ * ruta: routes/stripe.js:193
+ * auth: consumerTokenGate({ subject: (req) => ({ email: req.body?.customerEmail }) })
+ * status: 201
  */
 export interface PostStripeCreatePaymentIntentSubscriptionBody {
   customerEmail?: string;
@@ -6252,10 +6270,10 @@ export interface PostStripeCreatePaymentIntentSubscriptionBody {
 
 /**
  * `POST /api/stripe/create-payment-intent`
- * handler: stripePaymentIntent — controller/stripe.js:304
- * ruta: routes/stripe.js:122
- * auth: validatePublicPaymentPayload, attachServerIdempotencyKey
- * status: 201, 500
+ * handler: stripePaymentIntent — controller/stripe.js:302
+ * ruta: routes/stripe.js:175
+ * auth: validatePublicPaymentPayload, attachServerIdempotencyKey, consumerTokenGate({ subject: (req) => ({ email: req.body?.customerEmail }) })
+ * status: 201
  */
 export interface PostStripeCreatePaymentIntentBody {
   customerEmail?: string;
@@ -6265,10 +6283,10 @@ export interface PostStripeCreatePaymentIntentBody {
 
 /**
  * `POST /api/stripe/create-subscriptions_no_trial`
- * handler: createSubscriptionNoTrialPeriod — controller/stripe.js:478
- * ruta: routes/stripe.js:145
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: createSubscriptionNoTrialPeriod — controller/stripe.js:473
+ * ruta: routes/stripe.js:206
+ * auth: requireSession, ownsBodyCustomer
+ * status: 201
  */
 export interface PostStripeCreateSubscriptionsNoTrialBody {
   items?: unknown[];
@@ -6278,10 +6296,10 @@ export interface PostStripeCreateSubscriptionsNoTrialBody {
 
 /**
  * `POST /api/stripe/create-subscriptions`
- * handler: creatingSubscription — controller/stripe.js:420
- * ruta: routes/stripe.js:142
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: creatingSubscription — controller/stripe.js:419
+ * ruta: routes/stripe.js:203
+ * auth: requireSession, ownsBodyCustomer
+ * status: 201
  */
 export interface PostStripeCreateSubscriptionsBody {
   items?: unknown[];
@@ -6291,10 +6309,10 @@ export interface PostStripeCreateSubscriptionsBody {
 
 /**
  * `POST /api/stripe/customer`
- * handler: stripeCustomer — controller/stripe.js:30
- * ruta: routes/stripe.js:110
- * auth: sin middleware de auth en la ruta
- * status: 201, 400
+ * handler: stripeCustomer — controller/stripe.js:32
+ * ruta: routes/stripe.js:163
+ * auth: consumerTokenGate({ subject: (req) => ({ email: req.body?.email }) })
+ * status: 201
  */
 export interface PostStripeCustomerBody {
   email?: string;
@@ -6304,11 +6322,11 @@ export interface PostStripeCustomerBody {
 
 /**
  * `GET /api/stripe/customers/search`
- * handler: searchCustomerId — controller/stripe.js:779
- * ruta: routes/stripe.js:178
+ * handler: searchCustomerId — controller/stripe.js:751
+ * ruta: routes/stripe.js:245
  * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "read")
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
- * status: 201, 500
+ * status: 201
  */
 export interface GetStripeCustomersSearchBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -6317,11 +6335,11 @@ export interface GetStripeCustomersSearchBody {
 
 /**
  * `GET /api/stripe/customers`
- * handler: listAllCustomers — controller/stripe.js:763
- * ruta: routes/stripe.js:172
+ * handler: listAllCustomers — controller/stripe.js:738
+ * ruta: routes/stripe.js:239
  * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "read")
  * NOTA: el body se usa como FILTRO Mongo en `StripeCustomer.find()`: cualquier subconjunto de los campos de `models/StripeCustomer.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201
  */
 export interface GetStripeCustomersBody {
   email?: string;
@@ -6332,11 +6350,11 @@ export interface GetStripeCustomersBody {
 
 /**
  * `POST /api/stripe/customers`
- * handler: listAllCustomers — controller/stripe.js:763
- * ruta: routes/stripe.js:175
+ * handler: listAllCustomers — controller/stripe.js:738
+ * ruta: routes/stripe.js:242
  * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "read")
  * NOTA: el body se usa como FILTRO Mongo en `StripeCustomer.find()`: cualquier subconjunto de los campos de `models/StripeCustomer.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201
  */
 export interface PostStripeCustomersBody {
   email?: string;
@@ -6347,10 +6365,10 @@ export interface PostStripeCustomersBody {
 
 /**
  * `POST /api/stripe/internal/partial-refund`
- * handler: partialRefundStripePaymentIntent — controller/stripe.js:903
- * ruta: routes/stripe.js:273
- * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "update"), validateRefundPayload
- * status: 201, 500
+ * handler: partialRefundStripePaymentIntent — controller/stripe.js:858
+ * ruta: routes/stripe.js:382
+ * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "update"), validateRefundPayload, ownsBodyPaymentIntent
+ * status: 201
  */
 export interface PostStripeInternalPartialRefundBody {
   paymentIntent?: string;
@@ -6359,10 +6377,10 @@ export interface PostStripeInternalPartialRefundBody {
 
 /**
  * `POST /api/stripe/internal/payment-intents/:id/cancel`
- * handler: cancelStripePaymentIntent — controller/stripe.js:858
- * ruta: routes/stripe.js:237
- * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "update"), validatePaymentIntentIdParam
- * status: 201, 500
+ * handler: cancelStripePaymentIntent — controller/stripe.js:820
+ * ruta: routes/stripe.js:339
+ * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "update"), validatePaymentIntentIdParam, sameIdInUrlAndBody, ownsBodyId
+ * status: 201
  */
 export interface PostStripeInternalPaymentIntentsByIdCancelBody {
   id?: string;
@@ -6370,10 +6388,10 @@ export interface PostStripeInternalPaymentIntentsByIdCancelBody {
 
 /**
  * `POST /api/stripe/internal/payment-intents/:id/capture`
- * handler: captureStripePaymentIntent — controller/stripe.js:833
- * ruta: routes/stripe.js:230
- * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "update"), validatePaymentIntentIdParam
- * status: 201, 404
+ * handler: captureStripePaymentIntent — controller/stripe.js:799
+ * ruta: routes/stripe.js:330
+ * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "update"), validatePaymentIntentIdParam, sameIdInUrlAndBody, ownsBodyId
+ * status: 201
  */
 export interface PostStripeInternalPaymentIntentsByIdCaptureBody {
   amount_to_capture?: string;
@@ -6382,10 +6400,10 @@ export interface PostStripeInternalPaymentIntentsByIdCaptureBody {
 
 /**
  * `POST /api/stripe/internal/refund`
- * handler: refundStripePaymentIntent — controller/stripe.js:882
- * ruta: routes/stripe.js:266
- * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "update"), validateRefundPayload
- * status: 201, 500
+ * handler: refundStripePaymentIntent — controller/stripe.js:840
+ * ruta: routes/stripe.js:374
+ * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "update"), validateRefundPayload, ownsBodyPaymentIntent
+ * status: 201
  */
 export interface PostStripeInternalRefundBody {
   paymentIntent?: string;
@@ -6393,10 +6411,10 @@ export interface PostStripeInternalRefundBody {
 
 /**
  * `GET /api/stripe/invoices`
- * handler: displayAllPaidInvoicesPerSubscription — controller/stripe.js:648
- * ruta: routes/stripe.js:199
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: displayAllPaidInvoicesPerSubscription — controller/stripe.js:634
+ * ruta: routes/stripe.js:284
+ * auth: requireSession, ownsBodySubscription
+ * status: 201
  */
 export interface GetStripeInvoicesBody {
   subscriptionID?: string;
@@ -6404,10 +6422,10 @@ export interface GetStripeInvoicesBody {
 
 /**
  * `POST /api/stripe/invoices`
- * handler: displayAllPaidInvoicesPerSubscription — controller/stripe.js:648
- * ruta: routes/stripe.js:202
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: displayAllPaidInvoicesPerSubscription — controller/stripe.js:634
+ * ruta: routes/stripe.js:287
+ * auth: requireSession, ownsBodySubscription
+ * status: 201
  */
 export interface PostStripeInvoicesBody {
   subscriptionID?: string;
@@ -6415,8 +6433,8 @@ export interface PostStripeInvoicesBody {
 
 /**
  * `POST /api/stripe/new-company-account`
- * handler: companyInformationAccountStripe — controller/stripe.js:190
- * ruta: routes/stripe.js:139
+ * handler: companyInformationAccountStripe — controller/stripe.js:186
+ * ruta: routes/stripe.js:200
  * auth: sin middleware de auth en la ruta
  * status: 201, 500
  */
@@ -6429,10 +6447,10 @@ export interface PostStripeNewCompanyAccountBody {
 
 /**
  * `POST /api/stripe/partial-refund`
- * handler: partialRefundStripePaymentIntent — controller/stripe.js:903
- * ruta: routes/stripe.js:259
- * auth: canMoveCollectedMoney, validateRefundPayload
- * status: 201, 500
+ * handler: partialRefundStripePaymentIntent — controller/stripe.js:858
+ * ruta: routes/stripe.js:366
+ * auth: canMoveCollectedMoney, validateRefundPayload, ownsBodyPaymentIntent
+ * status: 201
  */
 export interface PostStripePartialRefundBody {
   paymentIntent?: string;
@@ -6441,10 +6459,10 @@ export interface PostStripePartialRefundBody {
 
 /**
  * `POST /api/stripe/payment_intents/:id/update-payment-method`
- * handler: updatePaymentMethodFromAdminDashboard — controller/stripe.js:668
- * ruta: routes/stripe.js:160
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: updatePaymentMethodFromAdminDashboard — controller/stripe.js:651
+ * ruta: routes/stripe.js:225
+ * auth: requireSession, ownsBodyPaymentIntentId
+ * status: 201
  */
 export interface PostStripePaymentIntentsByIdUpdatePaymentMethodBody {
   newPaymentMethodID?: string;
@@ -6453,9 +6471,9 @@ export interface PostStripePaymentIntentsByIdUpdatePaymentMethodBody {
 
 /**
  * `GET /api/stripe/payment_intents/:id`
- * handler: retrievePaymentIntent — controller/stripe.js:967
- * ruta: routes/stripe.js:181
- * auth: sin middleware de auth en la ruta
+ * handler: retrievePaymentIntent — controller/stripe.js:916
+ * ruta: routes/stripe.js:250
+ * auth: consumerTokenGate({ verifiedOnly: true })
  * status: 201, 400, 401, 404, 500
  */
 export interface GetStripePaymentIntentsByIdParams {
@@ -6464,9 +6482,9 @@ export interface GetStripePaymentIntentsByIdParams {
 
 /**
  * `POST /api/stripe/payment_methods/:id/attach`
- * handler: updateDefaultPaymentMethodInCustomer — controller/stripe.js:709
- * ruta: routes/stripe.js:154
- * auth: sin middleware de auth en la ruta
+ * handler: updateDefaultPaymentMethodInCustomer — controller/stripe.js:686
+ * ruta: routes/stripe.js:217
+ * auth: requireSession, ownsBodyCustomerID
  * status: 201
  */
 export interface PostStripePaymentMethodsByIdAttachBody {
@@ -6478,10 +6496,10 @@ export interface PostStripePaymentMethodsByIdAttachParams {
 
 /**
  * `POST /api/stripe/payment-intents/:id/cancel`
- * handler: cancelStripePaymentIntent — controller/stripe.js:858
- * ruta: routes/stripe.js:222
- * auth: canMoveCollectedMoney, validatePaymentIntentIdParam
- * status: 201, 500
+ * handler: cancelStripePaymentIntent — controller/stripe.js:820
+ * ruta: routes/stripe.js:320
+ * auth: canMoveCollectedMoney, validatePaymentIntentIdParam, sameIdInUrlAndBody, ownsBodyId
+ * status: 201
  */
 export interface PostStripePaymentIntentsByIdCancelBody {
   id?: string;
@@ -6489,10 +6507,10 @@ export interface PostStripePaymentIntentsByIdCancelBody {
 
 /**
  * `POST /api/stripe/payment-intents/:id/capture`
- * handler: captureStripePaymentIntent — controller/stripe.js:833
- * ruta: routes/stripe.js:214
- * auth: canMoveCollectedMoney, validatePaymentIntentIdParam
- * status: 201, 404
+ * handler: captureStripePaymentIntent — controller/stripe.js:799
+ * ruta: routes/stripe.js:310
+ * auth: canMoveCollectedMoney, validatePaymentIntentIdParam, sameIdInUrlAndBody, ownsBodyId
+ * status: 201
  */
 export interface PostStripePaymentIntentsByIdCaptureBody {
   amount_to_capture?: string;
@@ -6501,9 +6519,9 @@ export interface PostStripePaymentIntentsByIdCaptureBody {
 
 /**
  * `POST /api/stripe/payment-method/subscriptions/:id`
- * handler: updateDefaultPaymentMethodInSubscription — controller/stripe.js:689
- * ruta: routes/stripe.js:148
- * auth: sin middleware de auth en la ruta
+ * handler: updateDefaultPaymentMethodInSubscription — controller/stripe.js:669
+ * ruta: routes/stripe.js:209
+ * auth: requireSession, ownsParamSubscription
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
  * status: 201
  */
@@ -6513,10 +6531,10 @@ export interface PostStripePaymentMethodSubscriptionsByIdParams {
 
 /**
  * `POST /api/stripe/refund`
- * handler: refundStripePaymentIntent — controller/stripe.js:882
- * ruta: routes/stripe.js:251
- * auth: canMoveCollectedMoney, validateRefundPayload
- * status: 201, 500
+ * handler: refundStripePaymentIntent — controller/stripe.js:840
+ * ruta: routes/stripe.js:357
+ * auth: canMoveCollectedMoney, validateRefundPayload, ownsBodyPaymentIntent
+ * status: 201
  */
 export interface PostStripeRefundBody {
   paymentIntent?: string;
@@ -6524,11 +6542,11 @@ export interface PostStripeRefundBody {
 
 /**
  * `DELETE /api/stripe/remove-duplicate/:id`
- * handler: removeDuplicateEntries — controller/stripe.js:945
- * ruta: routes/stripe.js:280
- * auth: sin middleware de auth en la ruta
+ * handler: removeDuplicateEntries — controller/stripe.js:897
+ * ruta: routes/stripe.js:390
+ * auth: requireSession, ownsParamStripeTransaction
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201
  */
 export interface DeleteStripeRemoveDuplicateByIdParams {
   id: string;
@@ -6536,11 +6554,11 @@ export interface DeleteStripeRemoveDuplicateByIdParams {
 
 /**
  * `DELETE /api/stripe/removing/:id`
- * handler: removeDuplicateEntry — controller/transaction.js:237
- * ruta: routes/stripe.js:299
- * auth: sin middleware de auth en la ruta
+ * handler: removeDuplicateEntry — controller/transaction.js:266
+ * ruta: routes/stripe.js:411
+ * auth: requireSession, ownsParamTransaction
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 404, 409, 500
+ * status: 201, 404, 409
  */
 export interface DeleteStripeRemovingByIdParams {
   id: string;
@@ -6548,11 +6566,11 @@ export interface DeleteStripeRemovingByIdParams {
 
 /**
  * `POST /api/stripe/save-transaction-admin-dashboard`
- * handler: saveTransactionAdmin — controller/transaction.js:79
- * ruta: routes/stripe.js:287
- * auth: sin middleware de auth en la ruta
+ * handler: saveTransactionAdmin — controller/transaction.js:87
+ * ruta: routes/stripe.js:397
+ * auth: requireSession, ownsBodyCompany
  * NOTA: el body se pasa completo a `new Transaction()`: los campos son los del esquema `models/Transaction.js`
- * status: 201, 500
+ * status: 201
  */
 export interface PostStripeSaveTransactionAdminDashboardBody {
   active?: boolean;
@@ -6571,9 +6589,9 @@ export interface PostStripeSaveTransactionAdminDashboardBody {
 
 /**
  * `POST /api/stripe/save-transaction-template-no-regular-user`
- * handler: saveTransactionTemplateForNoRegularUser — controller/transaction.js:103
- * ruta: routes/stripe.js:290
- * auth: sin middleware de auth en la ruta
+ * handler: saveTransactionTemplateForNoRegularUser — controller/transaction.js:108
+ * ruta: routes/stripe.js:400
+ * auth: requireSession, ownsBodyCompany
  * NOTA: el body se pasa completo a `new Transaction()`: los campos son los del esquema `models/Transaction.js`
  * status: 201, 500
  */
@@ -6594,11 +6612,11 @@ export interface PostStripeSaveTransactionTemplateNoRegularUserBody {
 
 /**
  * `POST /api/stripe/save-transaction`
- * handler: saveTransaction — controller/transaction.js:32
- * ruta: routes/stripe.js:284
- * auth: sin middleware de auth en la ruta
+ * handler: saveTransaction — controller/transaction.js:43
+ * ruta: routes/stripe.js:394
+ * auth: requireSession, ownsBodyCompany
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 201, 500
+ * status: 200, 201
  */
 export interface PostStripeSaveTransactionBody {
   company?: Record<string, unknown>;
@@ -6609,10 +6627,10 @@ export interface PostStripeSaveTransactionBody {
 
 /**
  * `POST /api/stripe/setup-search`
- * handler: findSubscriptionIdBySetUpId — controller/stripe.js:523
- * ruta: routes/stripe.js:169
- * auth: sin middleware de auth en la ruta
- * status: 201, 404, 500
+ * handler: findSubscriptionIdBySetUpId — controller/stripe.js:515
+ * ruta: routes/stripe.js:236
+ * auth: requireSession, ownsBodySetupIntent
+ * status: 201, 404
  */
 export interface PostStripeSetupSearchBody {
   setupId?: string;
@@ -6620,11 +6638,11 @@ export interface PostStripeSetupSearchBody {
 
 /**
  * `POST /api/stripe/stripe-transaction-admin`
- * handler: saveStripeTransactionAdmin — controller/stripe.js:815
- * ruta: routes/stripe.js:211
+ * handler: saveStripeTransactionAdmin — controller/stripe.js:784
+ * ruta: routes/stripe.js:307
  * auth: validateJWT, checkTokenVersion, authorizeMongoPermission("billing", "update")
  * NOTA: el body se pasa completo a `new StripeTransaction()`: los campos son los del esquema `models/StripeTransaction.js`
- * status: 201, 500
+ * status: 201
  */
 export interface PostStripeStripeTransactionAdminBody {
   clientSecret?: string;
@@ -6639,9 +6657,9 @@ export interface PostStripeStripeTransactionAdminBody {
 
 /**
  * `POST /api/stripe/stripe-transaction-no-regular-user`
- * handler: saveStripeTransactionTemplateForNoRegularUser — controller/stripe.js:924
- * ruta: routes/stripe.js:245
- * auth: sin middleware de auth en la ruta
+ * handler: saveStripeTransactionTemplateForNoRegularUser — controller/stripe.js:876
+ * ruta: routes/stripe.js:349
+ * auth: requireSession, ownsBodyCompany
  * NOTA: el body se pasa completo a `new StripeTransaction()`: los campos son los del esquema `models/StripeTransaction.js`
  * status: 201, 500
  */
@@ -6658,8 +6676,8 @@ export interface PostStripeStripeTransactionNoRegularUserBody {
 
 /**
  * `POST /api/stripe/stripe-transaction`
- * handler: saveStripeTransaction — controller/stripe.js:797
- * ruta: routes/stripe.js:208
+ * handler: saveStripeTransaction — controller/stripe.js:766
+ * ruta: routes/stripe.js:293
  * auth: sin middleware de auth en la ruta
  * NOTA: el body se pasa completo a `new StripeTransaction()`: los campos son los del esquema `models/StripeTransaction.js`
  * status: 201, 500
@@ -6676,50 +6694,21 @@ export interface PostStripeStripeTransactionBody {
 }
 
 /**
- * `GET /api/stripe/stripe-transactions-saved-list`
- * handler: getListOfAllSavedStripeTransaction — controller/stripe.js:1020
- * ruta: routes/stripe.js:184
- * auth: sin middleware de auth en la ruta
- * NOTA: el body se usa como FILTRO Mongo en `StripeTransaction.find()`: cualquier subconjunto de los campos de `models/StripeTransaction.js` (`{}` trae todo)
- * status: 201, 500
- */
-export interface GetStripeStripeTransactionsSavedListBody {
-  clientSecret?: string;
-  company?: string;
-  device?: number;
-  eventSelected?: string;
-  paymentIntent?: string;
-  provider?: string;
-  type?: string;
-  user?: string;
-}
-
-/**
  * `POST /api/stripe/stripe-transactions-saved-list`
- * handler: getListOfAllSavedStripeTransaction — controller/stripe.js:1020
- * ruta: routes/stripe.js:190
- * auth: sin middleware de auth en la ruta
- * NOTA: el body se usa como FILTRO Mongo en `StripeTransaction.find()`: cualquier subconjunto de los campos de `models/StripeTransaction.js` (`{}` trae todo)
- * status: 201, 500
+ * handler: getListOfAllSavedStripeTransaction — controller/stripe.js:970
+ * ruta: routes/stripe.js:261
+ * auth: requireSession, scopesListToCompany
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 201
  */
-export interface PostStripeStripeTransactionsSavedListBody {
-  clientSecret?: string;
-  company?: string;
-  device?: number;
-  eventSelected?: string;
-  paymentIntent?: string;
-  provider?: string;
-  type?: string;
-  user?: string;
-}
 
 /**
  * `DELETE /api/stripe/subscriptions/:id`
- * handler: cancelSubscriptionCompany — controller/stripe.js:629
- * ruta: routes/stripe.js:308
- * auth: sin middleware de auth en la ruta
+ * handler: cancelSubscriptionCompany — controller/stripe.js:618
+ * ruta: routes/stripe.js:420
+ * auth: requireSession, ownsParamSubscription
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * status: 201
  */
 export interface DeleteStripeSubscriptionsByIdParams {
   id: string;
@@ -6727,10 +6716,10 @@ export interface DeleteStripeSubscriptionsByIdParams {
 
 /**
  * `GET /api/stripe/subscriptions/:id`
- * handler: searchSubscriptions — controller/stripe.js:569
- * ruta: routes/stripe.js:302
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: searchSubscriptions — controller/stripe.js:557
+ * ruta: routes/stripe.js:414
+ * auth: requireSession, ownsParamSubscription
+ * status: 201
  */
 export interface GetStripeSubscriptionsByIdParams {
   id: string;
@@ -6738,11 +6727,11 @@ export interface GetStripeSubscriptionsByIdParams {
 
 /**
  * `GET /api/stripe/transaction`
- * handler: getListOfAllSavedTransaction — controller/transaction.js:159
- * ruta: routes/stripe.js:296
- * auth: sin middleware de auth en la ruta
+ * handler: getListOfAllSavedTransaction — controller/transaction.js:169
+ * ruta: routes/stripe.js:408
+ * auth: requireSession, scopesListToCompany
  * NOTA: el body se usa como FILTRO Mongo en `Transaction.find()`: cualquier subconjunto de los campos de `models/Transaction.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201, 400
  */
 export interface GetStripeTransactionBody {
   active?: boolean;
@@ -6761,33 +6750,37 @@ export interface GetStripeTransactionBody {
 
 /**
  * `PATCH /api/stripe/updating-subscription/:id`
- * handler: updateSubcriptionInCompanyAccount — controller/stripe.js:585
- * ruta: routes/stripe.js:305
- * auth: sin middleware de auth en la ruta
- * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 500
+ * handler: updateSubcriptionInCompanyAccount — controller/stripe.js:570
+ * ruta: routes/stripe.js:417
+ * auth: requireSession, ownsParamStripeCompany
+ * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
+ * status: 201, 400
  */
+export interface PatchStripeUpdatingSubscriptionByIdBody {
+  subscriptionHistory: string;
+  [key: string]: unknown;
+}
 export interface PatchStripeUpdatingSubscriptionByIdParams {
   id: string;
 }
 
 /**
  * `POST /api/subscription/company-subscription`
- * handler: populateSubscriptionCompany — controller/subscription.js:74
- * ruta: routes/subscription.js:30
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: populateSubscriptionCompany — controller/subscription.js:79
+ * ruta: routes/subscription.js:53
+ * auth: requireSession, ownsBodyCompanyNameField
+ * status: 201, 400, 500
  */
 export interface PostSubscriptionCompanySubscriptionBody {
-  companyName?: string;
+  companyName: string;
 }
 
 /**
  * `POST /api/subscription/new_subscription_no_trial`
- * handler: createSubscriptionNoTrialPeriod — controller/stripe.js:478
- * ruta: routes/subscription.js:15
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: createSubscriptionNoTrialPeriod — controller/stripe.js:473
+ * ruta: routes/subscription.js:38
+ * auth: requireSession, ownsBodyCustomer
+ * status: 201
  */
 export interface PostSubscriptionNewSubscriptionNoTrialBody {
   items?: unknown[];
@@ -6798,8 +6791,8 @@ export interface PostSubscriptionNewSubscriptionNoTrialBody {
 /**
  * `POST /api/subscription/new_subscription`
  * handler: createSubscription — controller/subscription.js:6
- * ruta: routes/subscription.js:12
- * auth: sin middleware de auth en la ruta
+ * ruta: routes/subscription.js:35
+ * auth: requireSession, ownsBodyCompanyName
  * NOTA: el body se pasa completo a `new Subscription()`: los campos son los del esquema `models/Subscription.js`
  * status: 201, 500
  */
@@ -6810,39 +6803,20 @@ export interface PostSubscriptionNewSubscriptionBody {
 }
 
 /**
- * `GET /api/subscription/search_subscription`
- * handler: searchSubscription — controller/subscription.js:51
- * ruta: routes/subscription.js:21
- * auth: sin middleware de auth en la ruta
- * NOTA: el body se usa como FILTRO Mongo en `Subscription.findOne()`: cualquier subconjunto de los campos de `models/Subscription.js` (`{}` trae todo)
- * status: 200, 404, 500
- */
-export interface GetSubscriptionSearchSubscriptionBody {
-  company?: string;
-  record?: unknown[];
-  stripeCompanyID?: string;
-}
-
-/**
  * `POST /api/subscription/search_subscription`
  * handler: searchSubscription — controller/subscription.js:51
- * ruta: routes/subscription.js:18
- * auth: sin middleware de auth en la ruta
- * NOTA: el body se usa como FILTRO Mongo en `Subscription.findOne()`: cualquier subconjunto de los campos de `models/Subscription.js` (`{}` trae todo)
- * status: 200, 404, 500
+ * ruta: routes/subscription.js:41
+ * auth: requireSession, ownsSearchCompanyName
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 200, 400, 404, 500
  */
-export interface PostSubscriptionSearchSubscriptionBody {
-  company?: string;
-  record?: unknown[];
-  stripeCompanyID?: string;
-}
 
 /**
  * `GET /api/subscription/searching-subscription/subscriptions/:id`
- * handler: retrieveSubscriptionID — controller/stripe.js:993
- * ruta: routes/subscription.js:33
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: retrieveSubscriptionID — controller/stripe.js:942
+ * ruta: routes/subscription.js:56
+ * auth: requireSession, ownsParamPaymentIntent
+ * status: 201
  */
 export interface GetSubscriptionSearchingSubscriptionSubscriptionsByIdParams {
   id: string;
@@ -6850,10 +6824,10 @@ export interface GetSubscriptionSearchingSubscriptionSubscriptionsByIdParams {
 
 /**
  * `GET /api/subscription/subscriptions/:id`
- * handler: searchingSubscriptionInStripe — controller/stripe.js:1056
- * ruta: routes/subscription.js:27
- * auth: sin middleware de auth en la ruta
- * status: 201, 500
+ * handler: searchingSubscriptionInStripe — controller/stripe.js:1002
+ * ruta: routes/subscription.js:50
+ * auth: requireSession, ownsParamSubscription
+ * status: 201
  */
 export interface GetSubscriptionSubscriptionsByIdParams {
   id: string;
@@ -6862,8 +6836,8 @@ export interface GetSubscriptionSubscriptionsByIdParams {
 /**
  * `PATCH /api/subscription/update-subscription/:id`
  * handler: updateSubscription — controller/subscription.js:22
- * ruta: routes/subscription.js:24
- * auth: sin middleware de auth en la ruta
+ * ruta: routes/subscription.js:47
+ * auth: requireSession, ownsParamSubscriptionRecord, keepsSubscriptionCompany
  * status: 200, 404, 500
  */
 export interface PatchSubscriptionUpdateSubscriptionByIdBody {
@@ -6874,25 +6848,10 @@ export interface PatchSubscriptionUpdateSubscriptionByIdParams {
 }
 
 /**
- * `POST /api/transaction-audit-log/create-audit`
- * handler: createAuditLog — controller/transactionAuditLog.js:6
- * ruta: routes/transactionAuditLog.js:12
- * auth: sin middleware de auth en la ruta
- * NOTA: el body se pasa completo a `new TransactionAuditLog()`: los campos son los del esquema `models/TransactionAuditLog.js`
- * status: 201, 500
- */
-export interface PostTransactionAuditLogCreateAuditBody {
-  actionTaken?: string;
-  time?: string;
-  transaction?: string;
-  user?: string;
-}
-
-/**
  * `POST /api/transaction/check-and-release-deposit-transactions`
- * handler: checkingAndReleasingDepositTransactions — controller/transaction.js:282
- * ruta: routes/transaction.js:67
- * auth: staffOnly
+ * handler: checkingAndReleasingDepositTransactions — controller/transaction.js:308
+ * ruta: routes/transaction.js:147
+ * auth: staffOnly, ownsBodyCompany
  * status: 201, 500
  */
 export interface PostTransactionCheckAndReleaseDepositTransactionsBody {
@@ -6901,12 +6860,20 @@ export interface PostTransactionCheckAndReleaseDepositTransactionsBody {
 }
 
 /**
- * `DELETE /api/transaction/remove-duplicate-transaction/:id`
- * handler: removeDuplicateEntry — controller/transaction.js:237
- * ruta: routes/transaction.js:58
- * auth: optionalJWT
+ * `POST /api/transaction/receipt-link`
+ * handler: issueReceiptLink — controller/receiptLink.js (handler no localizado)
+ * ruta: routes/transaction.js:131
+ * auth: staffOnly, ownsBodyPaymentIntent
  * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 404, 409, 500
+ */
+
+/**
+ * `DELETE /api/transaction/remove-duplicate-transaction/:id`
+ * handler: removeDuplicateEntry — controller/transaction.js:266
+ * ruta: routes/transaction.js:138
+ * auth: optionalJWT, ownsParamTransactionIfStaff
+ * NOTA: el handler NO lee el body: manda `{}` (o nada).
+ * status: 201, 404, 409
  */
 export interface DeleteTransactionRemoveDuplicateTransactionByIdParams {
   id: string;
@@ -6914,11 +6881,11 @@ export interface DeleteTransactionRemoveDuplicateTransactionByIdParams {
 
 /**
  * `POST /api/transaction/save-transaction-admin-dashboard`
- * handler: saveTransactionAdmin — controller/transaction.js:79
- * ruta: routes/transaction.js:39
- * auth: staffOnly
+ * handler: saveTransactionAdmin — controller/transaction.js:87
+ * ruta: routes/transaction.js:98
+ * auth: staffOnly, ownsBodyCompany
  * NOTA: el body se pasa completo a `new Transaction()`: los campos son los del esquema `models/Transaction.js`
- * status: 201, 500
+ * status: 201
  */
 export interface PostTransactionSaveTransactionAdminDashboardBody {
   active?: boolean;
@@ -6937,9 +6904,9 @@ export interface PostTransactionSaveTransactionAdminDashboardBody {
 
 /**
  * `POST /api/transaction/save-transaction-template-no-regular-user`
- * handler: saveTransactionTemplateForNoRegularUser — controller/transaction.js:103
- * ruta: routes/transaction.js:42
- * auth: staffOnly
+ * handler: saveTransactionTemplateForNoRegularUser — controller/transaction.js:108
+ * ruta: routes/transaction.js:101
+ * auth: staffOnly, ownsBodyCompany
  * NOTA: el body se pasa completo a `new Transaction()`: los campos son los del esquema `models/Transaction.js`
  * status: 201, 500
  */
@@ -6960,11 +6927,11 @@ export interface PostTransactionSaveTransactionTemplateNoRegularUserBody {
 
 /**
  * `POST /api/transaction/save-transaction`
- * handler: saveTransaction — controller/transaction.js:32
- * ruta: routes/transaction.js:36
- * auth: optionalJWT
+ * handler: saveTransaction — controller/transaction.js:43
+ * ruta: routes/transaction.js:81
+ * auth: optionalJWT, ownsBodyCompanyIfStaff
  * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * status: 200, 201, 500
+ * status: 200, 201
  */
 export interface PostTransactionSaveTransactionBody {
   company?: Record<string, unknown>;
@@ -6975,10 +6942,10 @@ export interface PostTransactionSaveTransactionBody {
 
 /**
  * `GET /api/transaction/subscriptions/:id`
- * handler: retrieveSubscriptionID — controller/stripe.js:993
- * ruta: routes/transaction.js:61
- * auth: staffOnly
- * status: 201, 500
+ * handler: retrieveSubscriptionID — controller/stripe.js:942
+ * ruta: routes/transaction.js:141
+ * auth: staffOnly, ownsParamPaymentIntent
+ * status: 201
  */
 export interface GetTransactionSubscriptionsByIdParams {
   id: string;
@@ -6986,11 +6953,11 @@ export interface GetTransactionSubscriptionsByIdParams {
 
 /**
  * `GET /api/transaction/transaction`
- * handler: gettingListOfSavedTransaction — controller/transaction.js:183
- * ruta: routes/transaction.js:52
- * auth: sin middleware de auth en la ruta
+ * handler: gettingListOfSavedTransaction — controller/transaction.js:194
+ * ruta: routes/transaction.js:127
+ * auth: optionalJWT, anonymousTransactionRead, scopesQueryListIfStaff
  * NOTA: lee el QUERY STRING crudo (`request._parsedUrl.query`) y lo parte por `&`: el orden y el formato de los parámetros importan, revisar el handler
- * status: 201, 500
+ * status: 201
  */
 export interface GetTransactionTransactionBody {
   /** cuerpo dinámico: cada par clave/valor se traduce a filtro/columna SQL */
@@ -6999,11 +6966,11 @@ export interface GetTransactionTransactionBody {
 
 /**
  * `POST /api/transaction/transaction`
- * handler: getListOfAllSavedTransaction — controller/transaction.js:159
- * ruta: routes/transaction.js:49
- * auth: optionalJWT
+ * handler: getListOfAllSavedTransaction — controller/transaction.js:169
+ * ruta: routes/transaction.js:109
+ * auth: optionalJWT, scopesBodyListIfStaff
  * NOTA: el body se usa como FILTRO Mongo en `Transaction.find()`: cualquier subconjunto de los campos de `models/Transaction.js` (`{}` trae todo)
- * status: 201, 500
+ * status: 201, 400
  */
 export interface PostTransactionTransactionBody {
   active?: boolean;
@@ -7022,38 +6989,28 @@ export interface PostTransactionTransactionBody {
 
 /**
  * `POST /api/transaction/update-multiple-documents`
- * handler: updateMultipleDocuments — controller/transaction.js:219
- * ruta: routes/transaction.js:64
- * auth: staffOnly
- * NOTA: el body se usa como FILTRO Mongo en `Transaction.find()`: cualquier subconjunto de los campos de `models/Transaction.js` (`{}` trae todo)
- * status: 201, 500
+ * handler: updateMultipleDocuments — controller/transaction.js:234
+ * ruta: routes/transaction.js:144
+ * auth: staffOnly, ownsFindCompany
+ * status: 201, 400
  */
 export interface PostTransactionUpdateMultipleDocumentsBody {
-  active?: boolean;
-  clientSecret?: string;
-  company?: string;
-  consumerInfo?: Record<string, unknown>;
-  created_at?: number;
-  date?: string;
-  device?: unknown[];
-  eventSelected?: string;
-  event_id?: string;
-  find?: string;
-  paymentIntent?: string;
-  provider?: string;
-  type?: string;
-  update?: string;
+  find: string;
+  update: string;
 }
 
 /**
  * `PATCH /api/transaction/update-transaction/:id`
- * handler: updateTransaction — controller/transaction.js:126
- * ruta: routes/transaction.js:55
- * auth: staffOnly
- * NOTA: pasa `req.body` completo a otra capa (revisar el controlador para el detalle)
- * NOTA: el handler NO lee el body: manda `{}` (o nada).
- * status: 201, 404, 500
+ * handler: updateTransaction — controller/transaction.js:133
+ * ruta: routes/transaction.js:135
+ * auth: staffOnly, ownsParamTransaction
+ * NOTA: cuerpo DINÁMICO: los pares del body se convierten en columnas/filtros SQL (`Object.keys(req.body)`)
+ * status: 201, 400, 404
  */
+export interface PatchTransactionUpdateTransactionByIdBody {
+  active?: boolean;
+  [key: string]: unknown;
+}
 export interface PatchTransactionUpdateTransactionByIdParams {
   id: string;
 }
@@ -7064,14 +7021,16 @@ export interface ApiEndpoints {
   "GET /api/admin/:id": { body: GetAdminByIdBody };
   "GET /api/admin/activity-logs": { query: GetAdminActivityLogsQuery };
   "POST /api/admin/activity-logs": { body: PostAdminActivityLogsBody };
-  "PATCH /api/admin/admin-user/:id": { params: PatchAdminAdminUserByIdParams };
+  "PATCH /api/admin/admin-user/:id": { body: PatchAdminAdminUserByIdBody; params: PatchAdminAdminUserByIdParams };
   "GET /api/admin/check-online-status/:email": { params: GetAdminCheckOnlineStatusByEmailParams };
   "POST /api/admin/invalidate-all-sessions": {  };
   "POST /api/admin/login": { body: PostAdminLoginBody };
-  "POST /api/admin/logout": { body: PostAdminLogoutBody };
+  "POST /api/admin/logout": {  };
   "POST /api/admin/manually_logout": { body: PostAdminManuallyLogoutBody };
   "POST /api/admin/mfa/disable": {  };
   "POST /api/admin/mfa/generate": {  };
+  "POST /api/admin/mfa/recovery-codes": { body: PostAdminMfaRecoveryCodesBody };
+  "POST /api/admin/mfa/reset/:id": { params: PostAdminMfaResetByIdParams };
   "POST /api/admin/mfa/verify": { body: PostAdminMfaVerifyBody };
   "POST /api/admin/new_admin_user": { body: PostAdminNewAdminUserBody };
   "PATCH /api/admin/profile/:id": { body: PatchAdminProfileByIdBody; params: PatchAdminProfileByIdParams };
@@ -7087,6 +7046,8 @@ export interface ApiEndpoints {
   "GET /api/auth/:id": { params: GetAuthByIdParams };
   "PATCH /api/auth/:id": { params: PatchAuthByIdParams };
   "GET /api/auth/all-consumers-based-on-all-events-per-company/:companyID": { params: GetAuthAllConsumersBasedOnAllEventsPerCompanyByCompanyIDParams };
+  "POST /api/auth/consumer-login-link": {  };
+  "POST /api/auth/consumer-session": {  };
   "POST /api/auth/new": { body: PostAuthNewBody };
   "GET /api/auth/user-query": { body: GetAuthUserQueryBody };
   "POST /api/auth/user-query": {  };
@@ -7104,6 +7065,7 @@ export interface ApiEndpoints {
   "POST /api/company/consulting-signatures": { body: PostCompanyConsultingSignaturesBody };
   "POST /api/company/consumer-signatures": { body: PostCompanyConsumerSignaturesBody };
   "POST /api/company/event-consumer-signatures": { body: PostCompanyEventConsumerSignaturesBody };
+  "POST /api/company/event-staff/deactivate": {  };
   "POST /api/company/new_provider": { body: PostCompanyNewProviderBody };
   "POST /api/company/new": { body: PostCompanyNewBody };
   "GET /api/company/provider-companies": { query: GetCompanyProviderCompaniesQuery };
@@ -7113,9 +7075,11 @@ export interface ApiEndpoints {
   "POST /api/company/search-company": { body: PostCompanySearchCompanyBody };
   "POST /api/company/signatures-for-consumer-member": { body: PostCompanySignaturesForConsumerMemberBody };
   "POST /api/company/signatures": { body: PostCompanySignaturesBody };
+  "POST /api/company/subscription/checkout": { body: PostCompanySubscriptionCheckoutBody };
+  "POST /api/company/subscription/portal": {  };
   "PATCH /api/company/update_provider/:id": { body: PatchCompanyUpdateProviderByIdBody; params: PatchCompanyUpdateProviderByIdParams };
   "PATCH /api/company/update-company/:id": { params: PatchCompanyUpdateCompanyByIdParams };
-  "PATCH /api/company/update-company/register-process/:id": { params: PatchCompanyUpdateCompanyRegisterProcessByIdParams };
+  "PATCH /api/company/update-company/register-process/:id": {  };
   "PATCH /api/company/update-signatures": { body: PatchCompanyUpdateSignaturesBody };
   "POST /api/consumer/stripe/create-customer": { body: PostConsumerStripeCreateCustomerBody };
   "POST /api/consumer/stripe/find-customer": { body: PostConsumerStripeFindCustomerBody };
@@ -7171,7 +7135,7 @@ export interface ApiEndpoints {
   "POST /api/db_event/allocate-device-container-event": { body: PostDbEventAllocateDeviceContainerEventBody };
   "POST /api/db_event/allocate-device-event": { body: PostDbEventAllocateDeviceEventBody };
   "POST /api/db_event/confirm-item-return": { body: PostDbEventConfirmItemReturnBody };
-  "POST /api/db_event/consulting-event": { body: PostDbEventConsultingEventBody };
+  "POST /api/db_event/consulting-event": {  };
   "POST /api/db_event/device-final-status-refactored": { body: PostDbEventDeviceFinalStatusRefactoredBody };
   "POST /api/db_event/device-final-status": { body: PostDbEventDeviceFinalStatusBody };
   "POST /api/db_event/event_device_directly": { body: PostDbEventEventDeviceDirectlyBody };
@@ -7182,7 +7146,7 @@ export interface ApiEndpoints {
   "GET /api/db_event/event-inventory/:id": { params: GetDbEventEventInventoryByIdParams };
   "POST /api/db_event/event-inventory/:id": { params: PostDbEventEventInventoryByIdParams };
   "POST /api/db_event/events_company": {  };
-  "POST /api/db_event/events_information": { body: PostDbEventEventsInformationBody };
+  "POST /api/db_event/events_information": {  };
   "POST /api/db_event/inserting-items-in-event-from-container": { body: PostDbEventInsertingItemsInEventFromContainerBody };
   "POST /api/db_event/inventory-based-on-submitted-parameters": { body: PostDbEventInventoryBasedOnSubmittedParametersBody };
   "POST /api/db_event/inventory-query": { body: PostDbEventInventoryQueryBody };
@@ -7219,7 +7183,7 @@ export interface ApiEndpoints {
   "GET /api/db_item/check-company-has-inventory": { body: GetDbItemCheckCompanyHasInventoryBody };
   "GET /api/db_item/check-inventory/:company_id": { params: GetDbItemCheckInventoryByCompanyIdParams };
   "POST /api/db_item/check-item": { body: PostDbItemCheckItemBody };
-  "POST /api/db_item/consulting-item": { body: PostDbItemConsultingItemBody };
+  "POST /api/db_item/consulting-item": {  };
   "POST /api/db_item/consulting-row-item-assigned-event": { body: PostDbItemConsultingRowItemAssignedEventBody };
   "POST /api/db_item/current-inventory": { body: PostDbItemCurrentInventoryBody };
   "POST /api/db_item/delete-bulk-items-criteria": { body: PostDbItemDeleteBulkItemsCriteriaBody };
@@ -7253,8 +7217,8 @@ export interface ApiEndpoints {
   "GET /api/db_item/serial-suggest": { query: GetDbItemSerialSuggestQuery };
   "POST /api/db_item/tracking_item/:id": { params: PostDbItemTrackingItemByIdParams };
   "POST /api/db_item/warehouse-items": { body: PostDbItemWarehouseItemsBody };
-  "POST /api/db_lease/consulting-consumer-lease": { body: PostDbLeaseConsultingConsumerLeaseBody };
-  "POST /api/db_lease/consulting-lease": { body: PostDbLeaseConsultingLeaseBody };
+  "POST /api/db_lease/consulting-consumer-lease": {  };
+  "POST /api/db_lease/consulting-lease": {  };
   "POST /api/db_lease/delete-consumer-lease-info": { body: PostDbLeaseDeleteConsumerLeaseInfoBody };
   "POST /api/db_lease/delete-lease-info": { body: PostDbLeaseDeleteLeaseInfoBody };
   "POST /api/db_lease/new-consumer-lease": { body: PostDbLeaseNewConsumerLeaseBody };
@@ -7432,8 +7396,8 @@ export interface ApiEndpoints {
   "POST /api/receiver/receiver-pool-list": { body: PostReceiverReceiverPoolListBody };
   "PATCH /api/receiver/receiver-returned-issue/:id": { params: PatchReceiverReceiverReturnedIssueByIdParams };
   "POST /api/receiver/receiver-returned-issue": { body: PostReceiverReceiverReturnedIssueBody };
-  "PATCH /api/receiver/receiver-update/:id": { body: PatchReceiverReceiverUpdateByIdBody };
-  "PUT /api/receiver/receiver-update/:id": { body: PutReceiverReceiverUpdateByIdBody };
+  "PATCH /api/receiver/receiver-update/:id": {  };
+  "PUT /api/receiver/receiver-update/:id": {  };
   "POST /api/receiver/receivers-pool-bulk": { body: PostReceiverReceiversPoolBulkBody };
   "PATCH /api/receiver/receivers-pool-update-bulk": { body: PatchReceiverReceiversPoolUpdateBulkBody };
   "PATCH /api/receiver/receivers-pool-update/:id": { params: PatchReceiverReceiversPoolUpdateByIdParams };
@@ -7481,7 +7445,7 @@ export interface ApiEndpoints {
   "GET /api/staff/admin-users": { body: GetStaffAdminUsersBody };
   "POST /api/staff/admin-users": { body: PostStaffAdminUsersBody };
   "GET /api/staff/consumers/search": { body: GetStaffConsumersSearchBody };
-  "PATCH /api/staff/edit-admin/:id": { params: PatchStaffEditAdminByIdParams };
+  "PATCH /api/staff/edit-admin/:id": { body: PatchStaffEditAdminByIdBody; params: PatchStaffEditAdminByIdParams };
   "POST /api/staff/force-logout": { body: PostStaffForceLogoutBody };
   "POST /api/stripe/account_link": { body: PostStripeAccountLinkBody };
   "POST /api/stripe/account_sessions": { body: PostStripeAccountSessionsBody };
@@ -7522,22 +7486,20 @@ export interface ApiEndpoints {
   "POST /api/stripe/stripe-transaction-admin": { body: PostStripeStripeTransactionAdminBody };
   "POST /api/stripe/stripe-transaction-no-regular-user": { body: PostStripeStripeTransactionNoRegularUserBody };
   "POST /api/stripe/stripe-transaction": { body: PostStripeStripeTransactionBody };
-  "GET /api/stripe/stripe-transactions-saved-list": { body: GetStripeStripeTransactionsSavedListBody };
-  "POST /api/stripe/stripe-transactions-saved-list": { body: PostStripeStripeTransactionsSavedListBody };
+  "POST /api/stripe/stripe-transactions-saved-list": {  };
   "DELETE /api/stripe/subscriptions/:id": { params: DeleteStripeSubscriptionsByIdParams };
   "GET /api/stripe/subscriptions/:id": { params: GetStripeSubscriptionsByIdParams };
   "GET /api/stripe/transaction": { body: GetStripeTransactionBody };
-  "PATCH /api/stripe/updating-subscription/:id": { params: PatchStripeUpdatingSubscriptionByIdParams };
+  "PATCH /api/stripe/updating-subscription/:id": { body: PatchStripeUpdatingSubscriptionByIdBody; params: PatchStripeUpdatingSubscriptionByIdParams };
   "POST /api/subscription/company-subscription": { body: PostSubscriptionCompanySubscriptionBody };
   "POST /api/subscription/new_subscription_no_trial": { body: PostSubscriptionNewSubscriptionNoTrialBody };
   "POST /api/subscription/new_subscription": { body: PostSubscriptionNewSubscriptionBody };
-  "GET /api/subscription/search_subscription": { body: GetSubscriptionSearchSubscriptionBody };
-  "POST /api/subscription/search_subscription": { body: PostSubscriptionSearchSubscriptionBody };
+  "POST /api/subscription/search_subscription": {  };
   "GET /api/subscription/searching-subscription/subscriptions/:id": { params: GetSubscriptionSearchingSubscriptionSubscriptionsByIdParams };
   "GET /api/subscription/subscriptions/:id": { params: GetSubscriptionSubscriptionsByIdParams };
   "PATCH /api/subscription/update-subscription/:id": { body: PatchSubscriptionUpdateSubscriptionByIdBody; params: PatchSubscriptionUpdateSubscriptionByIdParams };
-  "POST /api/transaction-audit-log/create-audit": { body: PostTransactionAuditLogCreateAuditBody };
   "POST /api/transaction/check-and-release-deposit-transactions": { body: PostTransactionCheckAndReleaseDepositTransactionsBody };
+  "POST /api/transaction/receipt-link": {  };
   "DELETE /api/transaction/remove-duplicate-transaction/:id": { params: DeleteTransactionRemoveDuplicateTransactionByIdParams };
   "POST /api/transaction/save-transaction-admin-dashboard": { body: PostTransactionSaveTransactionAdminDashboardBody };
   "POST /api/transaction/save-transaction-template-no-regular-user": { body: PostTransactionSaveTransactionTemplateNoRegularUserBody };
@@ -7546,5 +7508,5 @@ export interface ApiEndpoints {
   "GET /api/transaction/transaction": { body: GetTransactionTransactionBody };
   "POST /api/transaction/transaction": { body: PostTransactionTransactionBody };
   "POST /api/transaction/update-multiple-documents": { body: PostTransactionUpdateMultipleDocumentsBody };
-  "PATCH /api/transaction/update-transaction/:id": { params: PatchTransactionUpdateTransactionByIdParams };
+  "PATCH /api/transaction/update-transaction/:id": { body: PatchTransactionUpdateTransactionByIdBody; params: PatchTransactionUpdateTransactionByIdParams };
 }

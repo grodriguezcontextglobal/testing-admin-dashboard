@@ -15,6 +15,20 @@ import { bodyFromAxiosArgs, checkPayload, findEndpoint } from "./apiContract";
  * back 400 — usually in production, and usually in the middle of a flow that
  * had already written something.
  *
+ * The contract is generated from the server's branch, not from what is
+ * deployed. As of the 2026-12-01 regeneration that was `release/observabilidad`
+ * with two weeks of merged-and-undeployed changes in it, so this test proves a
+ * call matches a route that EXISTS, not one that is live: a route that is in
+ * git and not on the VM answers 404 just the same. The six entries removed on
+ * that date were all deployed before 2026-11-09, which was checked rather than
+ * assumed.
+ *
+ * **Regenerate after a deployment, not before.** The backend's own rule, given
+ * on 2026-12-01 with two weeks of merged-and-undeployed changes in the branch
+ * the contract was read from. A contract taken ahead of a deploy quietly turns
+ * this test from "the route exists" into "the route will exist", and the
+ * difference is a 404 in production.
+ *
  * It reads the source rather than running it, so it only sees payloads written
  * as object literals. That is most of them; the ones assembled at runtime are
  * covered by the development-only interceptor in devitrakApi.jsx instead.
@@ -30,38 +44,29 @@ import { bodyFromAxiosArgs, checkPayload, findEndpoint } from "./apiContract";
  * here needs the same answer.
  */
 const KNOWN_UNMATCHED = [
-  // Not implemented: there is no subscription system configured yet, the design
-  // is still under discussion. The contract has DELETE and GET for
-  // `/api/stripe/subscriptions/:id`, no POST.
-  "POST /api/stripe/subscriptions/:x",
-  // Standby, pending a backend answer. The contract regenerated on 2026-10-16
-  // (server a1b7cd4, 507 endpoints) still does not carry it.
-  "POST /api/admin/push/broadcast",
-  // Added server-side on 2026-10-20 (FRONTEND_receipt_link_2026-10-20.md), after
-  // the contract was last regenerated. Remove once a new contract carries it.
-  "POST /api/transaction/receipt-link",
-  // Added server-side on 2026-10-27 (FRONTEND_fedramp_a5_mfa_recovery_2026-10-27.md),
-  // after the contract was last regenerated. Remove once a new contract carries it.
-  "POST /api/admin/mfa/recovery-codes",
-  // Same report, §2 (admin MFA reset). Remove once a new contract carries it.
-  "POST /api/admin/mfa/reset/:x",
-  // The subscription endpoints. Asked for on 2026-11-06
-  // (FRONTEND_subscription_plans_update_2026-11-06.md §2–3) and answered the
-  // same day: BACKEND_subscription_plans_REPLY_2026-11-06.md says the server
-  // side is built, with the routes, the caps and the webhook. So the wording
-  // here was wrong -- they are not "not built yet"; what is missing is a
-  // regenerated contract, which still predates them.
+  // Answered 2026-12-01 by the backend, searching their own tree: there is no
+  // `/api/admin/push/broadcast`, and no route with "broadcast" in it anywhere.
+  // Not "pending a backend answer" any more -- the answer is that it was never
+  // built, and it is sixteen months since the client started calling it.
   //
-  // Only SubscriptionPlansPage calls them, and its route is off behind
-  // FEATURE_SUBSCRIPTION_PLANS, which is false in production because the
-  // feature is not proposed for launch. Remove all three once a new contract
-  // carries them.
-  "GET /api/company/subscription",
-  "POST /api/company/subscription/checkout",
-  // §6.1 of the same reply: the Billing Portal, wired on 2026-12-01. Same
-  // disposition as its two siblings above, in the same feature, behind the
-  // same flag -- not a new kind of exemption.
-  "POST /api/company/subscription/portal",
+  // PushNotificationModal.jsx already says so in its own header and surfaces
+  // the failure like any other, so nothing is silently wrong; what is owed is
+  // a decision about the button, not a fix. It stays here until that decision
+  // is made, and this comment is what stops it waiting for a route to appear.
+  "POST /api/admin/push/broadcast",
+  // The route exists -- as GET (`searchSubscriptions`) and DELETE
+  // (`cancelSubscriptionCompany`), both behind `requireSession` and
+  // `ownsParamSubscription`. There is no POST and there never was, so
+  // ModalCancelOptions.jsx:52 cannot resolve: "cancel at period end" shows
+  // "Something went wrong! Please try later." and nothing is cancelled.
+  //
+  // NOT swapped to DELETE here, deliberately. That handler ignores the body,
+  // so `cancelAtPeriodEnd: true` and the cancellation comment would be
+  // dropped and the subscription cancelled immediately -- turning a visible
+  // failure into a worse outcome for someone who asked to cancel at the end
+  // of their period. It needs a route that expresses the intent, or a product
+  // decision, and neither is the client's to guess at.
+  "POST /api/stripe/subscriptions/:x",
 ];
 
 /** Literal payloads that omit a field the handler rejects the request without. */
