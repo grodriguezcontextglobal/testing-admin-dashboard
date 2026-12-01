@@ -325,7 +325,7 @@ to `deploy-check.yml`, and periodically.
 | | Criterion | State | Evidence |
 |---|---|---|---|
 | 1 | Root cause of the 2026-11-18 stall recorded and fixed | **Met** | §5, finding of 2026-11-19: the updater had never been installed; installed and deploying on its own since |
-| 2 | A stopped updater is visible within 20 minutes, from outside the VM | **Met 2026-11-30** | §8.2, run `46425368185`. Healthy path demonstrated 2026-11-23 at 14:24 |
+| 2 | A stopped updater is visible within 20 minutes, from outside the VM | **Partially met — corrected 2026-12-01** | The alarm fires, proven end to end (§8.2, run `46425368185`). **"Within 20 minutes" does not hold**: the check runs roughly once every ten hours, not every ten minutes. See §8.6 |
 | 3 | Production states its own version and the external check reads it | **Met** | `version.json` live on both origins; read by the check on every scheduled run, most recently today |
 | 4 | The change-management document describes the pipeline as it is | **Met** | D3 rows 6 and 7, updated 2026-11-23 |
 
@@ -351,6 +351,56 @@ one this item asks.
    accepted, with the compensating control already in place: the check sends `no-cache` and
    a cache-busting parameter, and `version.json` carries `ETag` and `Last-Modified`. The
    question for whoever administers openresty remains one sentence long.
+
+### 8.6 Correction, 2026-12-01: the alarm fires, the cadence does not
+
+**This item was closed on 2026-11-30 with criterion 2 marked Met. That is half
+right, and the half that is wrong is the half an assessor reads.**
+
+What §8.2 proved is that the alarm path works: given a mismatch, the check samples
+twice, waits, reaches the reporting step and goes red. That still stands.
+
+**What was never checked is how often the check runs at all.** Measured today from
+the run history, scheduled runs only:
+
+```
+2026-11-28 17:45, 22:59
+2026-11-29 03:41, 12:43, 20:59
+2026-11-30 02:39, 12:23
+2026-12-01 02:59
+```
+
+**Eight runs in 3.4 days — one roughly every ten hours.** The workflow's cron is
+`*/10 * * * *`, every ten minutes. GitHub drops scheduled runs under load and is
+honouring about **one in sixty**. The workflow is `active`; nothing is broken in a
+way anything reports. At the time of writing, the last scheduled run was fourteen
+hours earlier.
+
+**And it has already cost an observation.** On 2026-11-30 release
+`admin-20261130-212902-62c6383` was published at 21:24:26 UTC. Production was still
+serving the previous build at 21:48 and had caught up by 22:23 — **at least 24 and
+at most 59 minutes**, against the 20-minute window this criterion names and the
+"about five minutes" that D3 describes. **No scheduled run happened in that window**,
+so nothing saw it. It was noticed because a person was watching a deploy they had
+just merged.
+
+**Why this item stays closed rather than reopening.** What it was opened for — *a
+published release did not reach production and nothing said so* — is fixed: the
+updater is installed and deploying, production states its own version, and a check
+outside the VM reads it and can raise an alarm. Those are criteria 1, 3 and 4, and
+they hold.
+
+**The latency promise is a different control**, and it belongs with the item that is
+already about observation reaching a person in time: `DVK-ADMIN-2026-002`. Its M1
+now carries the requirement explicitly, because this is the second property of that
+check we discovered by measuring rather than by reading — the first being that it
+answers "is the deployed version the one we released" and not "is the site up".
+
+**The lesson, since this is the fifth instance in a week.** A control has three
+properties, and we have now been caught by each in turn: it must ask the right
+question, it must be able to raise its hand, and **it must actually run**. We tested
+the second and assumed the third, which is exactly the shape of the original
+weakness this item records — a thing that looks alive from the outside and is not.
 
 ### 8.5 Closing note
 
