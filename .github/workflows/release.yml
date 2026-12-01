@@ -78,6 +78,20 @@ jobs:
           # Planes de suscripción en Perfil: apagado hasta que el backend
           # tenga el plan por compañía y el checkout de Stripe.
           VITE_APP_FEATURE_SUBSCRIPTION_PLANS: ${{ vars.VITE_APP_FEATURE_SUBSCRIPTION_PLANS }}
+          # Asistente de staff ("Devi"). Faltaba aquí, exactamente como faltó
+          # la consola: src/ lee la variable y ninguna build podía encenderla,
+          # porque lo que el workflow no pasa llega vacío y un flag vacío es un
+          # flag apagado que no se queja. Seis PRs construyeron la función con
+          # ese hueco abierto. Ahora lo vigila src/config/releaseFlags.test.js.
+          #
+          # Por defecto 'false': el endpoint real vive en una rama del servidor
+          # que no está desplegada. Una cadena no vacía gana al default.
+          #
+          # VITE_APP_ASSISTANT_STUB NO va aquí, y es deliberado: featureFlags.js
+          # lo guarda con import.meta.env.DEV, que es false en todo lo que Vite
+          # construye, así que pasarlo solo sugeriría que puede encenderse en
+          # producción. El test conoce esa excepción y comprueba la guarda.
+          VITE_APP_FEATURE_ASSISTANT: ${{ vars.VITE_APP_FEATURE_ASSISTANT || 'false' }}
           # FedRAMP A2: la CSP sale en Report-Only; 'true' la hace obligatoria.
           VITE_APP_CSP_ENFORCE: ${{ vars.VITE_APP_CSP_ENFORCE }}
           # GovRAMP #12 (SC-23): sesión en cookie HttpOnly; 'true' solo cuando
