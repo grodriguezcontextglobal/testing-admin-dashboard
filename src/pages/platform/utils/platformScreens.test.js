@@ -430,3 +430,33 @@ describe("filters a screen must not offer", () => {
     expect(screen.totals.map((t) => t.key)).not.toContain("upcoming");
   });
 });
+
+/**
+ * A column has to be able to read what the server sends.
+ *
+ * On 2026-11-25 we told the backend which of two names we would read for three
+ * fields -- `group` over `deviceName`, `at` over `createdAt`, `deviceCount`
+ * over `devicesAssigned` -- and coded ours. The payload kept theirs, and the
+ * Device column was empty on `ops.devitrak.net/platform/inventory` while the
+ * value sat in the response (reported 2026-12-01).
+ *
+ * Nothing failed. No error, no warning: a column reading a name the row does
+ * not have renders blank, which looks like "no data" and is indistinguishable
+ * from it on screen.
+ *
+ * So each of those three names an alias, and this test is here to say that the
+ * pairing is deliberate -- if one is ever dropped because "the server sends the
+ * other one now", the other direction stops working silently all over again.
+ */
+describe("columns read both names where the contract and the client disagree", () => {
+  const columnIn = (screen, key) =>
+    PLATFORM_LIST_SCREENS[screen].columns.find((column) => column.key === key);
+
+  it.each([
+    ["inventory", "group", "deviceName"],
+    ["transactions", "at", "createdAt"],
+    ["events", "deviceCount", "devicesAssigned"],
+  ])("%s reads %s and %s", (screen, key, alias) => {
+    expect(columnIn(screen, key)?.aliases).toContain(alias);
+  });
+});

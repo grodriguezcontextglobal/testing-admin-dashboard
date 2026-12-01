@@ -42,7 +42,13 @@ export const PLATFORM_LIST_SCREENS = {
       { key: "serial", title: "Serial", format: "text" },
       // `group`, because the column is `item_inv.item_group` and that is the
       // word the table uses for it. Taken from the backend on 2026-11-25.
-      { key: "group", title: "Device", format: "text" },
+      //
+      // `deviceName` is what production actually sends. We asked for `group`
+      // in FRONTEND_console_endpoints_ANSWERS_2026-11-25.md §`deviceName` vs
+      // `group` and coded it; the response kept the other name, and the column
+      // was empty on screen while the value was in the payload all along.
+      // Reading both costs nothing and survives whichever way they settle it.
+      { key: "group", title: "Device", format: "text", aliases: ["deviceName"] },
       { key: "category", title: "Category", format: "text" },
       company,
       { key: "status", title: "Status", format: "status" },
@@ -71,7 +77,9 @@ export const PLATFORM_LIST_SCREENS = {
     ],
     searchPlaceholder: "Search consumer, client or event",
     columns: [
-      { key: "at", title: "Date", format: "datetime" },
+      // `createdAt` is the name the backend's own field list carries. We said on
+      // 2026-11-25 that we would read `at`; this reads whichever arrives.
+      { key: "at", title: "Date", format: "datetime", aliases: ["createdAt"] },
       company,
       // The name, not the email. This list is cross-client, and a consumer's
       // email address in a cross-client list is the same exposure the people
@@ -117,7 +125,7 @@ export const PLATFORM_LIST_SCREENS = {
       { key: "status", title: "Status", format: "status" },
       { key: "startsAt", title: "Starts", format: "date" },
       // The server counts `deviceSetup`, and calls it `deviceCount`.
-      { key: "deviceCount", title: "Assigned", format: "number", align: "right" },
+      { key: "deviceCount", title: "Assigned", format: "number", align: "right", aliases: ["devicesAssigned"] },
       { key: "devicesNotReturned", title: "Not returned", format: "number", align: "right" },
       { key: "revenueCents", title: "Revenue", format: "cents", align: "right" },
     ],

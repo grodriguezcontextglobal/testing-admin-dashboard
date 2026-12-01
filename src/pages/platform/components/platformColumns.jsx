@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { StatusChip } from "../../../components/UX/profile";
-import { formatSectionValue, sectionStatusTone } from "../utils/clientProfile";
+import { formatSectionValue, readCell, sectionStatusTone } from "../utils/clientProfile";
 
 /**
  * Column configs ({ key, title, format, align }) → BaseTable columns.
@@ -15,7 +15,11 @@ export const toTableColumns = (columns) =>
     dataIndex: column.key,
     key: column.key,
     align: column.align,
-    render: (value, row) => {
+    render: (rawValue, row) => {
+      // A column may name aliases: the server's field name and ours have
+      // differed before, and an empty column is worse than either name.
+      const value = column.aliases?.length ? readCell(row, column) : rawValue;
+
       if (column.format === "status" && value) {
         return <StatusChip label={formatSectionValue("status", value)} tone={sectionStatusTone(value)} />;
       }
