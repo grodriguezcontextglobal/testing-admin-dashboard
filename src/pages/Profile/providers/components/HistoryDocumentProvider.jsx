@@ -8,6 +8,7 @@ import Label from "../../../../components/UX/inputs/Label";
 import ModalUX from "../../../../components/UX/modal/ModalUX";
 import "../../../../styles/global/actionForm.css";
 import "../providerDocuments.css";
+import { fetchSignedDocumentUrl } from "../utils/signedDocument";
 import {
   documentTypeCounts,
   documentViewMode,
@@ -51,6 +52,21 @@ const HistoryDocumentProvider = ({
   // The document being read, or null for the list. One modal, two views: a
   // modal opened from inside another modal buries the close buttons.
   const [viewing, setViewing] = useState(null);
+  // The signed link for it, or the reason there is none. The address on the
+  // record is not openable -- the bucket is private, and pointing a frame at
+  // it answers AWS's AccessDenied -- so the server signs one per opening.
+  const [signed, setSigned] = useState({ status: "idle", url: null, error: null });
+
+  const openDocument = async (doc) => {
+    setViewing(doc);
+    setSigned({ status: "loading", url: null, error: null });
+    try {
+      const url = await fetchSignedDocumentUrl(doc.url);
+      setSigned({ status: "ready", url, error: null });
+    } catch (error) {
+      setSigned({ status: "failed", url: null, error: error?.message ?? "" });
+    }
+  };
 
   const documents = useMemo(
     () =>
@@ -73,6 +89,7 @@ const HistoryDocumentProvider = ({
     setTypeFilter(null);
     setTerm("");
     setViewing(null);
+    setSigned({ status: "idle", url: null, error: null });
     setOpenDocumentHistory(false);
   };
 
@@ -170,7 +187,7 @@ const HistoryDocumentProvider = ({
                     <button
                       type="button"
                       className="provider-docs__open"
-                      onClick={() => setViewing(doc)}
+                      onClick={() => openDocument(doc)}
                     >
                       Open
                     </button>
@@ -235,18 +252,27 @@ const HistoryDocumentProvider = ({
    */
   const viewerBody = () => (
     <div className="provider-docs__viewer">
-      <iframe
-        className="provider-docs__frame"
-        src={viewing.url}
-        title={viewing.title}
-      />
+      {signed.status === "ready" ? (
+        <iframe className="provider-docs__frame" src={signed.url} title={viewing.title} />
+      ) : (
+        <div className="provider-docs__frame provider-docs__frame--message">
+          {signed.status === "loading"
+            ? "Opening the document…"
+            : `That document could not be opened. ${signed.error}`.trim()}
+        </div>
+      )}
       <p className="provider-docs__viewer-note">
-        If the document does not appear, its link may have expired. Open it in a
-        new tab to see what the storage service says, or upload it again.
-        {" "}
-        <a href={viewing.url} target="_blank" rel="noopener noreferrer">
-          Open in a new tab
-        </a>
+        {signed.status === "ready" ? (
+          <>
+            A link to a stored document expires. If this one stops showing,
+            close it and open it again for a fresh link.{" "}
+            <a href={signed.url} target="_blank" rel="noopener noreferrer">
+              Open in a new tab
+            </a>
+          </>
+        ) : (
+          "The address on the record is not a link anyone can open: the server signs one each time a document is opened."
+        )}
       </p>
     </div>
   );
@@ -257,7 +283,10 @@ const HistoryDocumentProvider = ({
         size="sm"
         title="Back to documents"
         buttonType="button"
-        func={() => setViewing(null)}
+        func={() => {
+          setViewing(null);
+          setSigned({ status: "idle", url: null, error: null });
+        }}
       />
       <div>
         <p className="provider-docs__title">{viewing.title}</p>
