@@ -3,6 +3,7 @@ import {
   BILLING_INTERVALS,
   currentPlanId,
   enterpriseContactHref,
+  isStripeBillingPortalUrl,
   planById,
   planLimitLines,
   planPrice,
@@ -188,5 +189,28 @@ describe("limitReachedMessage", () => {
     expect(limitReachedMessage("staff", undefined)).toBe(
       "You've reached your plan's limit of staff members. Upgrade to add more.",
     );
+  });
+});
+
+/**
+ * The Billing Portal is a different Stripe host from Checkout.
+ *
+ * Checkout is `checkout.stripe.com`; a portal session answers a URL on
+ * `billing.stripe.com` (backend contract, 2026-11-06 §6.1). Validating one
+ * against the other would reject every portal link, and validating neither
+ * would let whatever the server returns drive a redirect.
+ */
+describe("isStripeBillingPortalUrl", () => {
+  it("accepts a portal session URL", () => {
+    expect(isStripeBillingPortalUrl("https://billing.stripe.com/p/session/abc")).toBe(true);
+  });
+
+  it("does not accept the checkout host, or anything else", () => {
+    expect(isStripeBillingPortalUrl("https://checkout.stripe.com/c/pay/abc")).toBe(false);
+    expect(isStripeBillingPortalUrl("https://billing.stripe.com.evil.test/p")).toBe(false);
+    expect(isStripeBillingPortalUrl("http://billing.stripe.com/p")).toBe(false);
+    expect(isStripeBillingPortalUrl("")).toBe(false);
+    expect(isStripeBillingPortalUrl(null)).toBe(false);
+    expect(isStripeBillingPortalUrl("javascript:alert(1)")).toBe(false);
   });
 });
