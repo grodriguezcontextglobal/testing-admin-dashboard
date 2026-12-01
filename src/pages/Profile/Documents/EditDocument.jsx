@@ -3,6 +3,7 @@ import { Button, Form, Input, message, Select } from "antd";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
+import { documentErrorMessage } from "./utils/documentErrors";
 import { devitrakApi } from "../../../api/devitrakApi";
 import DevitrakLoading from "../../../components/animation/DevitrakLoading";
 import ArrowBackIcon from "../../../components/icons/arrow-left.svg";
@@ -56,7 +57,7 @@ const EditDocument = () => {
           message.error("Document not found.");
         }
       } catch (error) {
-        message.error("Error fetching document. Please try again later.");
+        message.error(documentErrorMessage(error, "open that document"));
       } finally {
         setLoading(false);
       }
@@ -83,13 +84,7 @@ const EditDocument = () => {
       // The server had no route to edit a document when this was written
       // (FRONTEND_documents_backend_ask.md §1). Saying which failure it was
       // beats "Failed to update document" for whoever has to report it.
-      message.error(
-        error?.response?.status === 404
-          ? "This server cannot edit documents yet. Nothing was changed."
-          : error?.response?.data?.msg ||
-              error?.response?.data?.message ||
-              "Failed to update document"
-      );
+      message.error(documentErrorMessage(error, "update that document"));
     } finally {
       setSaving(false);
     }
