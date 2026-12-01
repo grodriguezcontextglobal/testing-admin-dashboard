@@ -8,6 +8,8 @@ import { resolveRoleType } from "../../../config/roles";
 import Header from "./components/Header";
 import Body from "./components/Body";
 import {
+  actionsFromVocabulary,
+  buildActionFilterOptions,
   buildStaffFilterOptions,
   filterLogsByHierarchy,
   mapLogToListItem,
@@ -28,6 +30,25 @@ const StaffActivityMainPage = () => {
       devitrakApi.post("/company/search-company", { _id: user.companyData.id }),
     enabled: !!user?.companyData?.id,
   });
+
+  /* The verbs the filter offers come from the server, not from a constant.
+     ACTIVITY_LOG_ACTIONS is ten names taken from a document older than the
+     contract, and the backend said on 2026-10-05 that ours had already fallen
+     short; PLAN_CHANGE and PLAN_LIMIT_REACHED have been written to this log
+     since the subscription contract of 2026-11-06 and could not be filtered
+     for. A failure here is not worth a message: actionsFromVocabulary keeps
+     the known verbs as its floor, so the filter is short rather than empty. */
+  const vocabularyQuery = useQuery({
+    queryKey: ["activityLogVocabulary"],
+    queryFn: () => devitrakApiAdmin.get("/activity-logs/vocabulary"),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+
+  const actionOptions = useMemo(
+    () => buildActionFilterOptions(actionsFromVocabulary(vocabularyQuery.data?.data)),
+    [vocabularyQuery.data]
+  );
 
   /* The page is asked of the server, not sliced out of one fixed batch: the
      endpoint answers `total` and `totalPages`, and this screen used to ask for
@@ -78,7 +99,12 @@ const StaffActivityMainPage = () => {
       }}
       container
     >
-      <Header staffOptions={staffOptions} filters={filters} onFiltersChange={changeFilters} />
+      <Header
+        staffOptions={staffOptions}
+        actionOptions={actionOptions}
+        filters={filters}
+        onFiltersChange={changeFilters}
+      />
       <Divider />
       <Body
         sortData={sortData}

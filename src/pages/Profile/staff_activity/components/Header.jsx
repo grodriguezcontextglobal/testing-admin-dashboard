@@ -3,7 +3,7 @@ import { Grid, InputLabel, Typography } from "@mui/material";
 import { Select } from "antd";
 import { buildActionFilterOptions } from "../utils/staffActivityLogUtils";
 
-const Header = ({ staffOptions, filters, onFiltersChange }) => {
+const Header = ({ staffOptions, actionOptions, filters, onFiltersChange }) => {
   const onChangeUser = (value) => {
     onFiltersChange((prev) => ({ ...prev, staffMemberId: value }));
   };
@@ -158,7 +158,7 @@ const Header = ({ staffOptions, filters, onFiltersChange }) => {
               style={{
                 width: "100%",
               }}
-              options={buildActionFilterOptions()}
+              options={actionOptions ?? buildActionFilterOptions()}
             />
           </Grid>
         </Grid>
