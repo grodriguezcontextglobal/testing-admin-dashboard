@@ -132,6 +132,27 @@ describe("Trusted Types reporting", () => {
   const headersFor = (options) =>
     Object.fromEntries(buildSecurityHeaders(options).map(({ name, value }) => [name, value]));
 
+/**
+ * Why the policy names report-uri alone.
+ *
+ * It used to carry report-uri AND report-to, with Reporting-Endpoints beside
+ * them: report-uri for browsers without the Reporting API, report-to for the
+ * rest. The second half is what a browser with the Reporting API uses, and it
+ * then ignores report-uri entirely.
+ *
+ * Measured on 2026-11-30: that path has never delivered a single report. The
+ * mailbox is cross-origin (admin./ops. -> db.), the Reporting API requires a
+ * CORS preflight for a cross-origin endpoint, and OPTIONS on that route
+ * answers 200 with no Access-Control-* header at all. Every report, from every
+ * user, for 21 days, was dropped by the browser before the server saw it --
+ * silently, because a dropped report leaves no trace on either side.
+ *
+ * report-uri is the legacy path and the browser never reads its response, so
+ * there is no preflight to fail. It is deprecated, and that trade is worth
+ * making for an evidence channel that has been dead for three weeks. When the
+ * endpoint answers a preflight, report-to can come back -- with a test that
+ * proves a report arrives, rather than a comment saying it should.
+ */
   it("reports Trusted Types violations while the CSP is report-only", () => {
     const policy = headersFor({ apiOrigins: PROD_API })["Content-Security-Policy-Report-Only"];
     expect(directive(policy, "require-trusted-types-for")).toBe(TRUSTED_TYPES);
@@ -150,7 +171,7 @@ describe("Trusted Types reporting", () => {
 
   it("keeps reporting Trusted Types in a separate report-only policy once the CSP is enforced", () => {
     const reportOnly = headersFor({ apiOrigins: PROD_API, enforceCsp: true })["Content-Security-Policy-Report-Only"];
-    expect(reportOnly).toBe(`${TRUSTED_TYPES}; report-uri ${REPORT_URI}; report-to csp`);
+    expect(reportOnly).toBe(`${TRUSTED_TYPES}; report-uri ${REPORT_URI}`);
   });
 
   it("still reports to the console when there is no endpoint", () => {
@@ -183,14 +204,16 @@ describe("CSP reporting", () => {
   it("names the endpoint in the policy, both ways browsers read it", () => {
     const policy = buildContentSecurityPolicy({ apiOrigins: PROD_API });
     expect(directive(policy, "report-uri")).toBe(`report-uri ${REPORT_URI}`);
-    expect(directive(policy, "report-to")).toBe("report-to csp");
+    // No report-to: a browser that sees it uses the Reporting API and ignores
+    // report-uri, and that path cannot deliver to this endpoint (see above).
+    expect(directive(policy, "report-to")).toBeUndefined();
   });
 
   it("declares the csp reporting group the policy points to", () => {
     const headers = Object.fromEntries(
       buildSecurityHeaders({ apiOrigins: PROD_API }).map(({ name, value }) => [name, value])
     );
-    expect(headers["Reporting-Endpoints"]).toBe(`csp="${REPORT_URI}"`);
+    expect(Object.keys(headers)).not.toContain("Reporting-Endpoints");
   });
 
   it("keeps reporting once the policy is enforced", () => {
@@ -198,7 +221,7 @@ describe("CSP reporting", () => {
       buildSecurityHeaders({ apiOrigins: PROD_API, enforceCsp: true }).map(({ name, value }) => [name, value])
     );
     expect(directive(headers["Content-Security-Policy"], "report-uri")).toBe(`report-uri ${REPORT_URI}`);
-    expect(headers["Reporting-Endpoints"]).toBe(`csp="${REPORT_URI}"`);
+    expect(Object.keys(headers)).not.toContain("Reporting-Endpoints");
   });
 
   it("reports nowhere rather than to an unusable endpoint", () => {
