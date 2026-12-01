@@ -136,6 +136,41 @@ repository the dashboard does not own, and a Worker watching three origins is a 
 whose own failure is silent. If that decides it, we build ours and the requirement above
 stands unchanged.
 
+### 4a bis. How it was built, and the measurement that narrows what it buys
+
+Reported by the backend on 2026-12-01. **Written down rather than paraphrased, because one
+of their findings makes this item claim less than it did.**
+
+| | |
+|---|---|
+| Shape | One deployment, two more components in `COMPONENTS`, one origin variable each (`ADMIN_ORIGIN`, `OPS_ORIGIN`) |
+| Cadence | Four probes a minute instead of two |
+| The requirement | Met from the path that already existed: unconditional, `fetch` from the Worker, two consecutive failures, Teams card on a state change |
+| Added by them | `cache-control: no-cache` on the probe — `cf.cacheTtl: 0` only disables Cloudflare's cache, not a CDN in front of the origin, and without it the probe could read green over an origin answering 500 |
+| `ops.devitrak.net/` | Answers **302 to `/platform`**; `fetch` follows it and the destination is what is judged |
+
+**The measurement that narrows the claim.** `admin`, `ops` and `db` all resolve to
+**108.18.55.2** and are served by the same `openresty`. **They are not three independent
+paths.** A proxy failure takes all three at once, and that case was already covered by their
+`/health` probe.
+
+**So this entry must not promise route independence, and no longer does.** What these two
+rows genuinely add is the **application** failure: the cold 500 of 2026-11-23, which the
+API's `/health` cannot see because it is not the same application. That is the failure this
+item was opened for, so the value stands — it is the breadth that was overstated. If the
+dashboard ever moves behind its own CDN, these rows start covering considerably more.
+
+### 4a ter. A decision for Gustavo that came out of building it
+
+The two components ship with **`publish: false`**: watched and alerted on, but absent from
+the public status page, from `/api/status.json`, and from the headline. The backend made
+that call deliberately — publishing "Admin dashboard" changes what a customer sees, and they
+judged it a separate decision rather than a side effect of adding a probe. **That is the
+right instinct and the decision is still owed.**
+
+Their observation, which belongs in front of Gustavo rather than in a thread: **today a
+customer who cannot open the dashboard reads "All systems operational."**
+
 ### 4b. What the decision leaves on each side
 
 **Theirs, because the worker is their code:** how the second origin is carried — a list in
@@ -152,9 +187,25 @@ implementation.
    own. It closes on an **observed run history** showing the cadence actually honoured, plus
    a drill whose log shows every step of the alarm path — the two things
    `DVK-ADMIN-2026-001` §8.6 found missing when we assumed them.
-3. **A replay against 2026-11-23.** Criterion 3 asks whether this would have reported that
-   outage within 20 minutes. A worker that probes `admin.` and `ops.` every minute answers
-   yes, but the sentence has to be written with its reasoning, not asserted.
+
+   **Where both come from**, supplied by the backend: the history is the `checks` table in
+   D1, one row per round per component (≈1,440 a day each), with `daily_uptime` as the same
+   count summarised. The drill is pointing `ADMIN_ORIGIN` at a URL that answers 500 and
+   following it with `wrangler tail`: round one `failures=1`, silent; round two `down`, a
+   row in `events`, and the card. **Their warning travels with it: that alarm is real and
+   reaches the channel people read**, so whoever reads it is told first.
+
+   **And the clock has not started.** As of 2026-12-01 this is a branch — four files, 25/25
+   in their worker tests, six of which fail without the change — **not committed, no pull
+   request, not deployed**. Until `wrangler deploy` runs, nothing is being watched and this
+   item is exactly where it was.
+3. ~~**A replay against 2026-11-23.**~~ **Withdrawn 2026-12-01, and the reason is better
+   than the task.** The backend said plainly that it cannot be done: the Worker stores
+   states, not responses, and it was not watching these origins that day. Asking for it
+   anyway is how an item grows a step nobody can ever complete, and then stalls on it.
+   **What replaces it** is what they do have under test: a 500 on `/` becomes `down` after
+   two rounds, and that fires the card. The claim this item needs is that the mechanism
+   catches the 11-23 shape — which a test can show and a replay cannot.
 4. **Saying what happens to our own check.** `deploy-check.yml` stays: it answers *is
    production serving the release we published*, which the worker does not and should not.
    What it stops carrying is the latency promise it could never keep.
