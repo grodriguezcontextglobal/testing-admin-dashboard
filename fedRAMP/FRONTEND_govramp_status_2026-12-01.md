@@ -133,6 +133,37 @@ The closing evidence for `DVK-ADMIN-2026-002` once the worker is deployed: an **
 
 ---
 
+## 4b. One thing that must be closed before the first real user
+
+**Deleting a document does not delete the file.** Found 2026-12-01 while tracing why a
+supplier document would not open. The server's delete helper does not recover the object key
+from a stored URL, so the `DeleteObject` names a key that does not exist — and **S3 answers
+`204` either way**, because deleting an absent object is not an error. The record goes from
+the database, the API reports success, **and the PDF stays in the bucket.**
+
+Our side carries the end of that: `ViewDocument.jsx` shows *"Document deleted successfully"*
+on that response. The client cannot verify a storage deletion, so the sentence is ours to
+word more carefully until the helper is fixed.
+
+**Severity today: none, and that is a fact rather than a mitigation.** Gustavo, 2026-12-01:
+there are no real users and no real customer data, and the bucket can be emptied. So nothing
+is exposed and no retention period is running.
+
+**Why it is written down anyway.** A control is assessed on how the system will operate, not
+on how empty it is today, and the mechanism does not improve by itself: on the first day a
+real customer deletes a real document, the system will report a deletion that did not happen.
+**Emptying the bucket is cleanup, not a fix** — it removes today's files and leaves the
+behaviour. This belongs with go-live rather than with this month's package:
+
+- **Blocking the first real customer upload:** the server's key extraction and delete path,
+  with tests (owner: backend).
+- **Ours, cheap, any time:** stop claiming more than we can verify in the success message.
+
+This note exists because the week's lesson was exactly this shape twice over — a defect
+fixed while its record was never written, and a control whose silence looked like success.
+
+---
+
 ## 5. The pattern worth carrying into the assessment
 
 Six times in two weeks the same shape appeared, and it is the most useful thing this period produced:
@@ -146,5 +177,20 @@ Two sentences from this period belong in the SSP, and the second is the backend'
 > A control is only as good as the durability and reachability of what it writes.
 
 > A comment that states an assumption inherits all of its credibility and none of its verification.
+
+And a third, added 2026-12-02 after the same shape appeared twice more in two days — a
+command answering `0` for a rule that does not exist, a mailbox answering `204` to a report
+it never received, and a `DeleteObject` answering `204` for a key that was not there:
+
+> **A response channel that cannot distinguish "no" from "I did not understand the question"
+> reports success for both.**
+
+That one is the backend's, and it names why none of these failures produced an error: each
+answer was well-formed, affirmative, and about something other than what had been asked.
+
+**The companion lesson, which cost two of us a wrong conclusion this week.** Both of those
+traps were already written down — in a note on one side, in a header comment on the other —
+and both were walked into anyway. **A rule that is recorded and not applied is
+indistinguishable from a rule nobody wrote.**
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
