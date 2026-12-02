@@ -178,4 +178,19 @@ Two sentences from this period belong in the SSP, and the second is the backend'
 
 > A comment that states an assumption inherits all of its credibility and none of its verification.
 
+And a third, added 2026-12-02 after the same shape appeared twice more in two days — a
+command answering `0` for a rule that does not exist, a mailbox answering `204` to a report
+it never received, and a `DeleteObject` answering `204` for a key that was not there:
+
+> **A response channel that cannot distinguish "no" from "I did not understand the question"
+> reports success for both.**
+
+That one is the backend's, and it names why none of these failures produced an error: each
+answer was well-formed, affirmative, and about something other than what had been asked.
+
+**The companion lesson, which cost two of us a wrong conclusion this week.** Both of those
+traps were already written down — in a note on one side, in a header comment on the other —
+and both were walked into anyway. **A rule that is recorded and not applied is
+indistinguishable from a rule nobody wrote.**
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
