@@ -370,3 +370,40 @@ describe("readCell", () => {
     expect(readCell(undefined, { key: "group" })).toBeUndefined();
   });
 });
+
+/**
+ * The client profile's own tables have to read what the server sends too.
+ *
+ * On 2026-12-01 three columns on the cross-client screens were fixed for
+ * exactly this (`group`/`deviceName`, `at`/`createdAt`,
+ * `deviceCount`/`devicesAssigned`) and the sibling table one level down was
+ * missed: `SECTION_COLUMNS` carried no aliases at all.
+ *
+ * Reported 2026-12-02: on `/platform/clients/:id?tab=inventory` the Group
+ * column is empty while the response carries `groupName`. Same failure as
+ * before, and just as quiet -- a column reading a name the row does not have
+ * renders blank, which on screen is indistinguishable from "no data".
+ *
+ * Note this is not the same alias as the cross-client inventory list. That
+ * screen lists devices and reads `deviceName`; this tab lists inventory
+ * groups, and the name of a group is `groupName`.
+ */
+describe("the client profile inventory tab reads the group name the server sends", () => {
+  const groupColumn = SECTION_COLUMNS.inventory.find((column) => column.key === "group");
+
+  it("names `groupName` as an alias of the Group column", () => {
+    expect(groupColumn.aliases).toContain("groupName");
+  });
+
+  it("shows the value when the row only has `groupName`", () => {
+    expect(readCell({ groupName: "Radio" }, groupColumn)).toBe("Radio");
+  });
+
+  it("still prefers `group` on the day the server sends that name", () => {
+    expect(readCell({ group: "Radio", groupName: "Walkie" }, groupColumn)).toBe("Radio");
+  });
+
+  it("does not borrow the device alias: this tab lists groups, not devices", () => {
+    expect(groupColumn.aliases).not.toContain("deviceName");
+  });
+});
