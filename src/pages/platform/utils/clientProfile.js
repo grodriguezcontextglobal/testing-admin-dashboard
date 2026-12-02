@@ -68,7 +68,14 @@ export const SECTION_COLUMNS = {
     { key: "leadName", title: "Lead", format: "text" },
   ],
   inventory: [
-    { key: "group", title: "Group", format: "text" },
+    // The response names this `groupName` (reported 2026-12-02: the column was
+    // blank on /platform/clients/:id?tab=inventory while the value was in the
+    // payload). `group` stays the key, because it is the word the rest of the
+    // app uses for `item_inv.item_group`, and the alias keeps the column
+    // working whichever name the response carries. Not `deviceName`: the
+    // cross-client list in platformScreens.js reads devices, this tab reads
+    // inventory groups.
+    { key: "group", title: "Group", format: "text", aliases: ["groupName"] },
     { key: "category", title: "Category", format: "text" },
     // Serials are text with a trailing counter: never Number() them.
     { key: "serialRange", title: "Serials", format: "text" },
