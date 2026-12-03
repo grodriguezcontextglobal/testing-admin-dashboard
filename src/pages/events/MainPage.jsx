@@ -4,6 +4,8 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { devitrakApi } from "../../api/devitrakApi";
+import MonthlyBars from "../../components/UX/chart/MonthlyBars";
+import { eventsPerMonth } from "./utils/eventsPerMonth";
 import { fetchEventsList } from "./utils/eventsListQuery";
 import DevitrakLoading from "../../components/animation/DevitrakLoading";
 import { RotateCw } from "lucide-react";
@@ -72,6 +74,10 @@ const MainPage = () => {
     />
   );
   const eventList = eventsData?.data?.list ?? [];
+  // Arithmetic over the list already in hand: this page fetches every event
+  // for the company in one request and does not paginate, so the chart costs
+  // no request and counts all of them rather than a page.
+  const monthlyEvents = eventsPerMonth(eventList);
   const companyAccountStripeQuery = useQuery({
     queryKey: ["stripe_company_account"],
     queryFn: () =>
@@ -262,6 +268,44 @@ const MainPage = () => {
             </Link>
             </div>
           </Grid>
+        </Grid>
+        <Grid marginY={2} item xs={12} sm={12} md={12} lg={12}>
+          <section
+            aria-label="Events per month, last twelve months"
+            style={{
+              border: "1px solid var(--gray-200, #ddded6)",
+              borderRadius: "var(--radius-md, 8px)",
+              background: "var(--base-white, #fff)",
+              padding: "16px 16px 8px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "baseline",
+                flexWrap: "wrap",
+                gap: "8px",
+              }}
+            >
+              <h2
+                style={{
+                  margin: 0,
+                  fontSize: "0.9375rem",
+                  fontWeight: 600,
+                  color: "var(--gray-900, #171d1a)",
+                }}
+              >
+                Events per month
+              </h2>
+              <span style={{ fontSize: "0.8125rem", color: "var(--gray-500, #777b73)" }}>
+                {`${monthlyEvents[0].label} ${monthlyEvents[0].year} — ${
+                  monthlyEvents[monthlyEvents.length - 1].label
+                } ${monthlyEvents[monthlyEvents.length - 1].year}`}
+              </span>
+            </div>
+            <MonthlyBars buckets={monthlyEvents} />
+          </section>
         </Grid>
         <Grid
           marginY={2}
