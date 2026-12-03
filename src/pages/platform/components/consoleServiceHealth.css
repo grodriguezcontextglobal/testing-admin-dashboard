@@ -1,9 +1,24 @@
 /* Servers and workers, in the console. Quiet when everything is fine: one
    chip and three rows, no colour fields competing with the rest of the page. */
 
+/* Aligned with the section title above it.
+ *
+ * `.profile-section__body` has no horizontal padding, and the section head
+ * uses `18px 20px 14px`. A table child does not notice, because antd pads its
+ * own cells; this list did, so its rows started at the card's edge while the
+ * title started 20px in. 20px is therefore not a taste decision — it is the
+ * number already in `.profile-section__head`, and the two have to stay equal.
+ *
+ * Padding rather than a margin plus a width: `width: calc(100% - 20px)` with
+ * `margin: 0 15px` adds up to `100% + 10px` and overflows the card. Padding
+ * needs no arithmetic and cannot drift out of agreement with itself. The
+ * bottom 18px is here because the body has none either, so the footer row sat
+ * on the card's border.
+ */
 .console-health {
   display: grid;
   gap: 14px;
+  padding: 0 20px 18px;
 }
 
 .console-health__headline {
