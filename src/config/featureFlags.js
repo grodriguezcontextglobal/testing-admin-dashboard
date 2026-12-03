@@ -104,6 +104,32 @@ export const FEATURE_PLATFORM_CONSOLE =
   import.meta.env.VITE_APP_FEATURE_PLATFORM_CONSOLE === "true";
 
 /**
+ * The Export CSV button in the Admin Console (the Clients list and every
+ * cross-client list). Turned off 2026-12-03.
+ *
+ * Default OFF, which is the opposite of FEATURE_PLATFORM_CONSOLE above: that
+ * one defaults ON in release.yml because it is a kill switch for a screen the
+ * server already gates, and leaving it off by accident is how the console
+ * shipped unread for weeks. This flag defaults off because switching the
+ * export back on is a decision rather than a recovery.
+ *
+ * The reason the default differs: a CSV is the one thing in the console that
+ * leaves it. Everything else a Devitrak operator sees is a read the server
+ * logged to platform_audit_log before answering (AU-2), on a screen that
+ * stops at one client. A downloaded file keeps none of that — it is
+ * cross-client data on a laptop, and nothing downstream knows where it came
+ * from.
+ *
+ * Only the button is gated. The job route, usePlatformExport and
+ * platformExports.js stay as they are and keep their tests, so turning this
+ * on is one variable and not a rebuild.
+ *
+ * Set VITE_APP_FEATURE_PLATFORM_EXPORT=true in .env.dev to work on it.
+ */
+export const FEATURE_PLATFORM_EXPORT =
+  import.meta.env.VITE_APP_FEATURE_PLATFORM_EXPORT === "true";
+
+/**
  * Admin Console demo mode, which used to be one flag doing two different jobs:
  * choosing the sample-data source, and opening the console without the
  * server's platformAccess. The second is a gate bypass, and it is the only

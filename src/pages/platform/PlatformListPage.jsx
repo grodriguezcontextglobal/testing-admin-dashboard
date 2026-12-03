@@ -7,6 +7,7 @@ import GrayButtonComponent from "../../components/UX/buttons/GrayButton";
 import PageHeader from "../../components/UX/pageHeader/PageHeader";
 import { ProfileStatTiles } from "../../components/UX/profile";
 import BaseTable from "../../components/UX/tables/BaseTable";
+import { FEATURE_PLATFORM_EXPORT } from "../../config/featureFlags";
 import { usePlatformExport } from "../../hooks/platform/usePlatformExport";
 import { usePlatformList } from "../../hooks/platform/usePlatformLists";
 import CompanyFilter from "./components/CompanyFilter";
@@ -72,15 +73,17 @@ const PlatformListPage = ({ screenKey }) => {
         supportingText={screen.description}
         divider
         actions={
-          <GrayButtonComponent
-            size="sm"
-            title="Export CSV"
-            iconLeading={<Download size={16} aria-hidden="true" />}
-            func={() => startExport(query)}
-            isLoading={exporting}
-            isDisabled={exporting || list.isError}
-            ariaLabel={`Export ${screen.title.toLowerCase()} as CSV`}
-          />
+          FEATURE_PLATFORM_EXPORT ? (
+            <GrayButtonComponent
+              size="sm"
+              title="Export CSV"
+              iconLeading={<Download size={16} aria-hidden="true" />}
+              func={() => startExport(query)}
+              isLoading={exporting}
+              isDisabled={exporting || list.isError}
+              ariaLabel={`Export ${screen.title.toLowerCase()} as CSV`}
+            />
+          ) : null
         }
       />
       {screen.notice && (
