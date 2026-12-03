@@ -118,6 +118,21 @@ jobs:
           # Para apagarla, poner la variable a 'false' en el environment: una
           # cadena no vacía gana al default, así que la variable sigue mandando.
           VITE_APP_FEATURE_PLATFORM_CONSOLE: ${{ vars.VITE_APP_FEATURE_PLATFORM_CONSOLE || 'true' }}
+          # Botón Export CSV de la consola (lista de Clients y todas las listas
+          # cross-client). Apagado el 2026-12-03.
+          #
+          # Default 'false', al revés que el flag de la consola de arriba. Ese
+          # es un interruptor de apagado de una pantalla que el servidor ya
+          # controla, y dejarlo apagado sin querer fue el bug de noviembre.
+          # Este no: un CSV es lo único de la consola que se va de la consola.
+          # Cada lectura en pantalla queda en platform_audit_log antes de que
+          # el servidor conteste (AU-2) y se detiene en un cliente; un archivo
+          # descargado no conserva nada de eso.
+          #
+          # Para volver a encenderlo, poner la variable a 'true' en el
+          # environment. Solo el botón está detrás del flag: la ruta del job,
+          # usePlatformExport y platformExports.js siguen igual.
+          VITE_APP_FEATURE_PLATFORM_EXPORT: ${{ vars.VITE_APP_FEATURE_PLATFORM_EXPORT || 'false' }}
           # Data de muestra en el console: 'true' sirve datos inventados en vez
           # de llamar a /api/platform/*, con un aviso permanente en pantalla.
           # NO abre nada: el gate del servidor sigue decidiendo quién entra

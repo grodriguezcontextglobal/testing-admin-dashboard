@@ -7,6 +7,7 @@ import EmptyState from "../../components/UX/emptyState/EmptyState";
 import FilterBar from "../../components/UX/filterBar/FilterBar";
 import PageHeader from "../../components/UX/pageHeader/PageHeader";
 import PillUIComponent from "../../components/UX/Chip/PillUIComponent";
+import { FEATURE_PLATFORM_EXPORT } from "../../config/featureFlags";
 import { usePlatformCompanies } from "../../hooks/platform/usePlatformCompanies";
 import { usePlatformExport } from "../../hooks/platform/usePlatformExport";
 import ConsoleSelect from "./components/ConsoleSelect";
@@ -132,15 +133,17 @@ const PlatformClientsPage = () => {
         }
         divider
         actions={
-          <GrayButtonComponent
-            size="sm"
-            title="Export CSV"
-            iconLeading={<Download size={16} aria-hidden="true" />}
-            func={() => startExport(query)}
-            isLoading={exporting}
-            isDisabled={exporting || isError}
-            ariaLabel="Export clients as CSV"
-          />
+          FEATURE_PLATFORM_EXPORT ? (
+            <GrayButtonComponent
+              size="sm"
+              title="Export CSV"
+              iconLeading={<Download size={16} aria-hidden="true" />}
+              func={() => startExport(query)}
+              isLoading={exporting}
+              isDisabled={exporting || isError}
+              ariaLabel="Export clients as CSV"
+            />
+          ) : null
         }
       />
       <FilterBar

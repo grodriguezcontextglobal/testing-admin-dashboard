@@ -274,3 +274,41 @@ describe("ASSISTANT_STUB (invented answers)", () => {
     expect(ASSISTANT_STUB).toBe(false);
   });
 });
+
+/**
+ * Export CSV in the Admin Console, turned off 2026-12-03.
+ *
+ * Default OFF, and note that is the opposite of FEATURE_PLATFORM_CONSOLE,
+ * which defaults ON in release.yml because it is a kill switch for a screen
+ * the server already gates. This one defaults off because turning the export
+ * back on is a decision, not a recovery: a CSV leaves the console, the audit
+ * log and the screen behind, and nothing downstream knows it was a
+ * cross-client read.
+ */
+describe("FEATURE_PLATFORM_EXPORT", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("defaults to false when the env var is unset", async () => {
+    vi.stubEnv("VITE_APP_FEATURE_PLATFORM_EXPORT", undefined);
+    const { FEATURE_PLATFORM_EXPORT } = await import("./featureFlags");
+    expect(FEATURE_PLATFORM_EXPORT).toBe(false);
+  });
+
+  it("is false for any value other than the exact string 'true'", async () => {
+    vi.stubEnv("VITE_APP_FEATURE_PLATFORM_EXPORT", "1");
+    const { FEATURE_PLATFORM_EXPORT } = await import("./featureFlags");
+    expect(FEATURE_PLATFORM_EXPORT).toBe(false);
+  });
+
+  it("is true only when the env var is the string 'true'", async () => {
+    vi.stubEnv("VITE_APP_FEATURE_PLATFORM_EXPORT", "true");
+    const { FEATURE_PLATFORM_EXPORT } = await import("./featureFlags");
+    expect(FEATURE_PLATFORM_EXPORT).toBe(true);
+  });
+});
