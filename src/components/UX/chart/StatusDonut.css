@@ -1,0 +1,94 @@
+/* Status donut: plot on the left, a legend that prints every figure on the
+   right. The legend folds under the plot before it gets too narrow to read,
+   rather than shrinking the numbers. */
+
+.status-donut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 28px;
+}
+
+.status-donut__plot {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 180px;
+}
+
+/* The total sits in the hole of the donut. aria-hidden, because the figure is
+   already in the chart's aria-label and the legend below it. */
+.status-donut__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.status-donut__total {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text-primary, #171d1a);
+  font-variant-numeric: tabular-nums;
+}
+
+.status-donut__unit {
+  font-size: 12px;
+  color: var(--text-tertiary, #777b73);
+}
+
+.status-donut__legend {
+  flex: 1 1 200px;
+  min-width: 180px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.status-donut__row {
+  display: grid;
+  grid-template-columns: 10px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-secondary, #eceee9);
+}
+
+.status-donut__row:last-child {
+  border-bottom: 0;
+}
+
+.status-donut__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.status-donut__label {
+  font-size: 13px;
+  color: var(--text-secondary, #5d615a);
+  min-width: 0;
+}
+
+.status-donut__value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #171d1a);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fixed width so the percentages line up as a column instead of ragging
+   against the counts beside them. */
+.status-donut__share {
+  font-size: 12px;
+  color: var(--text-tertiary, #777b73);
+  font-variant-numeric: tabular-nums;
+  min-width: 36px;
+  text-align: right;
+}

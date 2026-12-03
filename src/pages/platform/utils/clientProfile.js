@@ -271,6 +271,22 @@ export const readCell = (row, column) => {
   return own;
 };
 
+/** Formats whose values are compared down a column, so they line up right. */
+const RIGHT_ALIGNED_FORMATS = new Set(["number", "cents"]);
+
+/**
+ * Which edge a column's values sit on.
+ *
+ * Derived from the format rather than left to each column config to remember,
+ * because "remember to add align: right next to every number" is a rule that
+ * holds the day it is written and erodes after. A date is not in the set: it
+ * is read as a word, not compared digit by digit.
+ *
+ * An explicit `align` still wins, for the column that genuinely needs it.
+ */
+export const columnAlign = (column) =>
+  column?.align ?? (RIGHT_ALIGNED_FORMATS.has(column?.format) ? "right" : undefined);
+
 export const formatSectionValue = (format, value, row = {}) => {
   if (format === "list") {
     if (!Array.isArray(value)) return isEmpty(value) ? "—" : String(value);

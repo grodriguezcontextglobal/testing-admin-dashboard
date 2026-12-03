@@ -15,6 +15,7 @@ import { dashboardUrl } from "../../config/consoleHosts";
 import { PLATFORM_CONSOLE_SAMPLE_DATA } from "../../config/featureFlags";
 import useLogout from "../../hooks/useLogout";
 import { createPlatformMockAdapter } from "./utils/mock/platformMockAdapter";
+import "./platformConsole.css";
 
 // Demo mode: answer /api/platform/* from invented sample data. Installed when
 // this module loads, which is before any console page renders and asks for
@@ -266,6 +267,7 @@ const PlatformLayout = () => {
       </button>
     </nav>
     <main
+      className="platform-console"
       style={{
         flex: "999 1 560px",
         minWidth: 0,

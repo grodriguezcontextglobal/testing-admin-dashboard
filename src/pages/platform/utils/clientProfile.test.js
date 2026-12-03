@@ -3,6 +3,7 @@ import {
   CLIENT_PROFILE_TABS,
   RECORD_FIELDS,
   SECTION_COLUMNS,
+  columnAlign,
   buildSectionQuery,
   companyFactGroups,
   companyStatTiles,
@@ -405,5 +406,45 @@ describe("the client profile inventory tab reads the group name the server sends
 
   it("does not borrow the device alias: this tab lists groups, not devices", () => {
     expect(groupColumn.aliases).not.toContain("deviceName");
+  });
+});
+
+/**
+ * Which way a column is aligned, decided by what it holds.
+ *
+ * Numbers line up on their last digit or they cannot be compared down a
+ * column, and that was left to each column config to remember. It is the kind
+ * of thing that is right the day it is written and drifts afterwards: of the
+ * console's own definitions, the money and count columns in SECTION_COLUMNS
+ * say `align: "right"` and several number columns elsewhere do not, so the
+ * same kind of value sits on a different edge depending on the screen.
+ *
+ * Deriving it from `format` makes that impossible, and an explicit `align`
+ * still wins for the rare column that needs it.
+ */
+describe("columnAlign", () => {
+  it("puts numbers and money on the right, where digits line up", () => {
+    expect(columnAlign({ key: "total", format: "number" })).toBe("right");
+    expect(columnAlign({ key: "revenueCents", format: "cents" })).toBe("right");
+  });
+
+  it("leaves text alone", () => {
+    expect(columnAlign({ key: "name", format: "text" })).toBeUndefined();
+    expect(columnAlign({ key: "status", format: "status" })).toBeUndefined();
+  });
+
+  it("does not right-align a date, which reads as text", () => {
+    expect(columnAlign({ key: "at", format: "datetime" })).toBeUndefined();
+    expect(columnAlign({ key: "joinedAt", format: "date" })).toBeUndefined();
+  });
+
+  it("lets an explicit align win, including one that overrides a number", () => {
+    expect(columnAlign({ key: "total", format: "number", align: "center" })).toBe("center");
+    expect(columnAlign({ key: "name", format: "text", align: "right" })).toBe("right");
+  });
+
+  it("survives a column with no format at all", () => {
+    expect(columnAlign({ key: "x" })).toBeUndefined();
+    expect(columnAlign(undefined)).toBeUndefined();
   });
 });

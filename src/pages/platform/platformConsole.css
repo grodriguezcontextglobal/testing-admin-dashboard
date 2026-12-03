@@ -1,0 +1,69 @@
+/* Readability rules for the Admin Console only.
+ *
+ * Everything here is scoped under .platform-console on purpose. The console's
+ * tables share BaseTable and ant-table.css with the whole dashboard, and the
+ * console is the one place where a reader scrolls a long cross-client list
+ * looking for one row. Making these changes in ant-table.css would restyle
+ * every table in the product to fix a problem only this screen has.
+ */
+
+/* ── Sticky header ──────────────────────────────────────────────────────────
+ * Past about fifteen rows the column names leave the screen and the reader is
+ * looking at a grid of numbers with nothing naming them. The console's lists
+ * run to 25 rows a page.
+ *
+ * `position: sticky` on the cells rather than the row: a <tr> is not a
+ * containing block in every engine, and antd puts the background on the cell.
+ */
+.platform-console .table-ant-customized .ant-table-thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-secondary, #fbfbfa);
+}
+
+/* ── One density ────────────────────────────────────────────────────────────
+ * Row height was coming out different per screen depending on what a cell
+ * held: a StatusChip is taller than a line of text, so a table of statuses
+ * breathed and a table of numbers did not. A fixed vertical padding plus a
+ * line-height the chip fits inside makes every console table the same.
+ */
+.platform-console .table-ant-customized .ant-table-tbody > tr > td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  line-height: 22px;
+}
+
+.platform-console .table-ant-customized .ant-table-thead > tr > th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-tertiary, #777b73);
+  font-weight: 500;
+}
+
+/* ── Row under the cursor ───────────────────────────────────────────────────
+ * Wide tables are read across, and the eye loses the line. A hover tint is
+ * cheaper than zebra striping, which fights the status chips for attention.
+ */
+.platform-console .table-ant-customized .ant-table-tbody > tr:hover > td {
+  background: var(--bg-secondary, #fbfbfa);
+}
+
+/* Numbers compare down a column only if every digit is the same width.
+ * `columnAlign` decides which columns are right-aligned; this makes the
+ * figures in them line up. */
+.platform-console .table-ant-customized td.ant-table-cell[style*="text-align: right"],
+.platform-console .table-ant-customized .ant-table-cell-align-right {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Section rhythm ─────────────────────────────────────────────────────────
+ * The Overview stacks five sections. Without a consistent gap they read as one
+ * long page instead of five answers to five questions.
+ */
+.platform-console > * + * {
+  scroll-margin-top: 16px;
+}

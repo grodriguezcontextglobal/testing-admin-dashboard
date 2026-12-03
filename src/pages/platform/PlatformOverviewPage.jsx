@@ -11,6 +11,8 @@ import {
   StatusChip,
 } from "../../components/UX/profile";
 import BaseTable from "../../components/UX/tables/BaseTable";
+import StatusDonut from "../../components/UX/chart/StatusDonut";
+import { usePlatformClientCounts } from "../../hooks/platform/usePlatformClientCounts";
 import { usePlatformList, usePlatformSummary } from "../../hooks/platform/usePlatformLists";
 import GlobalSearch from "./components/GlobalSearch";
 import RevenueByClient from "./components/RevenueByClient";
@@ -66,6 +68,7 @@ const PlatformOverviewPage = () => {
   const attention = usePlatformList("attention", { limit: 100 });
   const activity = usePlatformList("activity", { page: 1, limit: 10 });
   const transactions = usePlatformList("transactions", { page: 1, limit: 6 });
+  const clientMix = usePlatformClientCounts();
   const revenueRows = revenueByClient(summary.summary);
 
   return (
@@ -82,6 +85,43 @@ const PlatformOverviewPage = () => {
       ) : (
         <ProfileStatTiles tiles={overviewTiles(summary.summary)} testId="platform-overview-kpis" />
       )}
+
+      {/* Numbers, then the shape of them, then the tables. The donut answers
+          "how is the book of business doing" in one look; everything below it
+          is the detail behind that answer. */}
+      <ProfileSection
+        title="Clients by status"
+        description="Every client company, not the page on screen: each count is the server's own total for that filter."
+        testId="platform-overview-client-mix"
+        actions={<SectionLink to="/platform/clients">All clients</SectionLink>}
+      >
+        {clientMix.isError ? (
+          <PlatformRequestError
+            error={clientMix.error}
+            path="/companies"
+            onRetry={() => clientMix.refetch?.()}
+          />
+        ) : clientMix.isLoading ? (
+          <ProfileSkeleton rows={3} />
+        ) : clientMix.reported ? (
+          <StatusDonut
+            slices={clientMix.slices}
+            total={clientMix.total}
+            unit={clientMix.total === 1 ? "client" : "clients"}
+            ariaLabel={`Clients by status. ${clientMix.total} in total: ${clientMix.slices
+              .map((slice) => `${slice.label} ${slice.value}`)
+              .join(", ")}.`}
+          />
+        ) : (
+          // The server answered without a total for at least one status. Three
+          // slices out of four still draw a full circle, so there is no honest
+          // partial version of this chart.
+          <EmptyState
+            title="Counts not available"
+            description="The companies endpoint did not report a total for every status, so this would show a complete circle over an incomplete count."
+          />
+        )}
+      </ProfileSection>
 
       <ProfileSection
         title="Needs attention"
