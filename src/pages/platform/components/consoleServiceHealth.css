@@ -1,0 +1,127 @@
+/* Servers and workers, in the console. Quiet when everything is fine: one
+   chip and three rows, no colour fields competing with the rest of the page. */
+
+.console-health {
+  display: grid;
+  gap: 14px;
+}
+
+.console-health__headline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.console-health__counts {
+  font-size: 0.8125rem;
+  color: var(--text-tertiary, #777b73);
+  font-variant-numeric: tabular-nums;
+}
+
+.console-health__incident {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--warning-200, #fedf89);
+  background: var(--warning-50, #fffaeb);
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: var(--text-secondary, #5d615a);
+}
+
+.console-health__incident strong {
+  color: var(--text-primary, #171d1a);
+  font-size: 0.9375rem;
+}
+
+.console-health__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+
+.console-health__row {
+  display: grid;
+  grid-template-columns: 10px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-secondary, #eceee9);
+}
+
+.console-health__row:last-child {
+  border-bottom: 0;
+}
+
+/* The dot repeats what the chip at the end of the row already says in words.
+   That is deliberate: the dot is for scanning the column, the chip is what
+   makes the row readable without relying on colour. */
+.console-health__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.console-health__dot--success { background: var(--success-600, #079455); }
+.console-health__dot--warning { background: var(--warning-600, #dc6803); }
+.console-health__dot--critical { background: var(--error-600, #d92d20); }
+.console-health__dot--neutral { background: var(--gray-400, #98a2b3); }
+
+.console-health__name {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--text-primary, #171d1a);
+}
+
+.console-health__desc {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--text-tertiary, #777b73);
+}
+
+.console-health__uptime {
+  font-size: 0.8125rem;
+  color: var(--text-secondary, #5d615a);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.console-health__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+  color: var(--text-tertiary, #777b73);
+}
+
+.console-health__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--action-600, #155eef);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.console-health__link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+  .console-health__row {
+    grid-template-columns: 10px 1fr;
+    row-gap: 4px;
+  }
+  .console-health__uptime,
+  .console-health__row > .profile-status {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

@@ -14,6 +14,7 @@ import BaseTable from "../../components/UX/tables/BaseTable";
 import StatusDonut from "../../components/UX/chart/StatusDonut";
 import { usePlatformClientCounts } from "../../hooks/platform/usePlatformClientCounts";
 import { usePlatformList, usePlatformSummary } from "../../hooks/platform/usePlatformLists";
+import ConsoleServiceHealth from "./components/ConsoleServiceHealth";
 import GlobalSearch from "./components/GlobalSearch";
 import RevenueByClient from "./components/RevenueByClient";
 import PlatformRequestError from "./components/PlatformRequestError";
@@ -85,6 +86,14 @@ const PlatformOverviewPage = () => {
       ) : (
         <ProfileStatTiles tiles={overviewTiles(summary.summary)} testId="platform-overview-kpis" />
       )}
+
+      <ProfileSection
+        title="Service health"
+        description="Servers and background workers, as reported by the status worker that runs outside our infrastructure."
+        testId="platform-overview-service-health"
+      >
+        <ConsoleServiceHealth />
+      </ProfileSection>
 
       {/* Numbers, then the shape of them, then the tables. The donut answers
           "how is the book of business doing" in one look; everything below it
