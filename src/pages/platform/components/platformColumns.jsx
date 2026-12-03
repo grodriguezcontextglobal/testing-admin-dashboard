@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { StatusChip } from "../../../components/UX/profile";
-import { formatSectionValue, readCell, sectionStatusTone } from "../utils/clientProfile";
+import { columnAlign, formatSectionValue, readCell, sectionStatusTone } from "../utils/clientProfile";
 
 /**
  * Column configs ({ key, title, format, align }) → BaseTable columns.
@@ -14,7 +14,7 @@ export const toTableColumns = (columns) =>
     title: column.title,
     dataIndex: column.key,
     key: column.key,
-    align: column.align,
+    align: columnAlign(column),
     render: (rawValue, row) => {
       // A column may name aliases: the server's field name and ours have
       // differed before, and an empty column is worse than either name.
@@ -36,7 +36,7 @@ export const toTableColumns = (columns) =>
         );
       }
       return (
-        <span style={column.align === "right" ? { fontVariantNumeric: "tabular-nums" } : undefined}>
+        <span style={columnAlign(column) === "right" ? { fontVariantNumeric: "tabular-nums" } : undefined}>
           {formatSectionValue(column.format, value, row)}
         </span>
       );

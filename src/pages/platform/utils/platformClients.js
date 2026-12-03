@@ -118,12 +118,23 @@ export const formatLastActivity = (iso, now = new Date()) => {
  */
 export const normalizeCompaniesResponse = (body) => {
   const rows = Array.isArray(body?.data) ? body.data : [];
+  // Whether `total` came from the server or from counting the rows we happen
+  // to hold. The fallback is right for a table footer and wrong for anything
+  // that states a population: a caller asking with limit=1 to learn how many
+  // companies match a filter would read 1 and have no way to tell.
+  // `null` and "" both coerce to 0, so they are excluded by name: a server
+  // that sends `total: null` is saying it has no count, not that the count is
+  // nought.
+  const totalReported =
+    body?.total !== undefined &&
+    body?.total !== null &&
+    body?.total !== "" &&
+    Number.isFinite(Number(body.total));
   return {
     rows,
     page: Number(body?.page) || 1,
     limit: Number(body?.limit) || DEFAULT_LIMIT,
-    total: Number.isFinite(Number(body?.total)) && body?.total !== undefined
-      ? Number(body.total)
-      : rows.length,
+    totalReported,
+    total: totalReported ? Number(body.total) : rows.length,
   };
 };

@@ -93,11 +93,17 @@ describe("normalizeCompaniesResponse", () => {
     const rows = [{ id: "a" }];
     expect(
       normalizeCompaniesResponse({ ok: true, data: rows, page: 2, limit: 25, total: 48 }),
-    ).toEqual({ rows, page: 2, limit: 25, total: 48 });
+    ).toEqual({ rows, page: 2, limit: 25, total: 48, totalReported: true });
   });
 
   it("never returns undefined rows while the shape is wrong or loading", () => {
-    expect(normalizeCompaniesResponse(undefined)).toEqual({ rows: [], page: 1, limit: 25, total: 0 });
+    expect(normalizeCompaniesResponse(undefined)).toEqual({
+      rows: [],
+      page: 1,
+      limit: 25,
+      total: 0,
+      totalReported: false,
+    });
     expect(normalizeCompaniesResponse({ ok: true, data: null }).rows).toEqual([]);
   });
 
@@ -161,5 +167,41 @@ describe("companyOptionsComplete", () => {
   it("survives being called before anything has loaded", () => {
     expect(companyOptionsComplete({})).toBe(true);
     expect(companyOptionsComplete()).toBe(true);
+  });
+});
+
+/**
+ * `total` has two sources and they are not interchangeable.
+ *
+ * When the server sends it, it is how many companies match the filter. When it
+ * does not, this falls back to the number of rows in hand, which is right
+ * under a table ("showing 7") and wrong for anything that states a population.
+ *
+ * The donut on the Overview asks with `limit=1` per status precisely to read
+ * the server's count. Without this flag that call would answer 1, four times,
+ * and draw a tidy circle of four equal quarters over a number that is not the
+ * number of clients.
+ */
+describe("normalizeCompaniesResponse: where total came from", () => {
+  it("says the total was reported when the server sent one", () => {
+    const result = normalizeCompaniesResponse({ data: [{ id: "a" }], total: 98 });
+    expect(result).toMatchObject({ total: 98, totalReported: true });
+  });
+
+  it("reports a total of zero rather than treating it as absent", () => {
+    expect(normalizeCompaniesResponse({ data: [], total: 0 })).toMatchObject({
+      total: 0,
+      totalReported: true,
+    });
+  });
+
+  it("says the total was not reported when it falls back to the rows in hand", () => {
+    const result = normalizeCompaniesResponse({ data: [{ id: "a" }] });
+    expect(result).toMatchObject({ total: 1, totalReported: false });
+  });
+
+  it("does not accept a total it cannot read as a number", () => {
+    expect(normalizeCompaniesResponse({ data: [], total: "many" }).totalReported).toBe(false);
+    expect(normalizeCompaniesResponse({ data: [], total: null }).totalReported).toBe(false);
   });
 });
